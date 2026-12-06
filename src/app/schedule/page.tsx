@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import type { Metadata } from 'next'
 import { currentMovie, latestSlateYear, loadClub, resultsFor } from '@/lib/data'
-import { getMember } from '@/lib/session'
+import { requireMember } from '@/lib/session'
 import { db } from '@/lib/supabase'
 import { dayNum, monthAbbr, today, withinDays } from '@/lib/dates'
 import { fmtScore } from '@/lib/scoring'
@@ -12,7 +12,8 @@ export const metadata: Metadata = { title: 'Schedule' }
 
 export default async function Schedule({ searchParams }: PageProps<'/schedule'>) {
   const sp = await searchParams
-  const [club, member, latest] = await Promise.all([loadClub(), getMember(), latestSlateYear()])
+  const member = await requireMember('/schedule')
+  const [club, latest] = await Promise.all([loadClub(), latestSlateYear()])
   const now = today()
   const years = [...new Set(club.movies.map((m) => m.slate_year))].sort()
   const nowYear = currentMovie(club, now)?.slate_year ?? latest

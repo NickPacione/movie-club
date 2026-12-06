@@ -8,6 +8,7 @@ import { CATEGORIES, clampScore, WRITEUP_MAX, type CategoryValues } from '@/lib/
 import { createSlateIfReady, revealIfAllFoundersIn } from '@/lib/reveal'
 import { today } from '@/lib/dates'
 import { movieDetails, searchMovies } from '@/lib/tmdb'
+import { FRIENDS_ENABLED } from '@/lib/config'
 
 async function mustMember() {
   const m = await getMember()
@@ -37,6 +38,7 @@ export async function requestCode(_: LoginState, form: FormData): Promise<LoginS
   if (!/^\S+@\S+\.\S+$/.test(email)) return { step: 'email', error: 'Enter a valid email.' }
 
   const { data: existing } = await db().from('members').select('id').eq('email', email).maybeSingle()
+  if (!existing && !FRIENDS_ENABLED) return { step: 'email', email, error: "That email isn't on the founders list." }
   if (!existing) {
     if (!code) return { step: 'email', email, needsInvite: true }
     if (!name) return { step: 'email', email, needsInvite: true, error: 'Add your name so the club knows who you are.' }
@@ -224,6 +226,7 @@ export async function lookupDetails(tmdbId: number) {
 
 export async function createInvite(form: FormData) {
   const m = await mustAdmin()
+  if (!FRIENDS_ENABLED) throw new Error('Friends are switched off')
   const raw = String(form.get('code') || '').trim().toUpperCase().replace(/[^A-Z0-9-]/g, '')
   const code = raw || Math.random().toString(36).slice(2, 8).toUpperCase()
   const maxUses = Number(form.get('max_uses')) || 25

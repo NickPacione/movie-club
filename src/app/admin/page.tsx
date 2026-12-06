@@ -6,6 +6,7 @@ import { requireMember } from '@/lib/session'
 import { db } from '@/lib/supabase'
 import { fmtShort } from '@/lib/dates'
 import { backfillPosters, createInvite, toggleInvite, updateMovie } from '@/app/actions'
+import { FRIENDS_ENABLED } from '@/lib/config'
 
 export const dynamic = 'force-dynamic'
 export const metadata: Metadata = { title: 'Admin' }
@@ -49,7 +50,7 @@ export default async function Admin({ searchParams }: PageProps<'/admin'>) {
         </section>
       )}
 
-      <section className="flex flex-col gap-3">
+      {FRIENDS_ENABLED && <section className="flex flex-col gap-3">
         <h2 className="label">Invite codes</h2>
         <form action={createInvite} className="flex flex-wrap gap-2">
           <input name="code" placeholder="Code (blank = random)" className={`${input} flex-1 uppercase`} aria-label="Invite code" />
@@ -67,7 +68,7 @@ export default async function Admin({ searchParams }: PageProps<'/admin'>) {
             </form>
           </div>
         ))}
-      </section>
+      </section>}
 
       <section className="flex flex-col gap-3">
         <h2 className="label">Posters</h2>

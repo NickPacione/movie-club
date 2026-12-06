@@ -14,9 +14,9 @@ A movie every two weeks. Founders and friends watch it, score it in nine categor
 | **Scoring** | Nine categories, 0–10 in half points. Weighted score = Story 20% + Acting 15% + Cinematography 10% + Direction 20% + Script 10% + Pacing 5% + Sound 5% + Character 10% + Entertainment 5%, × 10. |
 | **Reveal** | Every score for a movie stays hidden until all three founders lock in **or** its window closes (checked nightly just after midnight Toronto time). Founders get an email, and everyone sees a curtain-up reveal the next time they open the app. |
 | **Late scores** | After a reveal, anyone who hasn't scored can still add a score once. It's marked "late" and counts toward the averages. |
-| **Founders vs Public** | The Founders score is the average of Nick, Davis and Ryan. The Public score is the average of everyone, friends included. |
+| **Founders only (for now)** | Only the three founders can sign in. Friend accounts, invite codes and the Public score are built but switched off. Set `FRIENDS_ENABLED = true` in `src/lib/config.ts` to bring them back. |
 | **Yearly picks** | Each founder enters 8 picks privately, with TMDB autocomplete. Movies the club has already watched are flagged. Once all three submit, the schedule is created and a slate reveal plays for a week. The admin can edit anything afterwards. |
-| **Accounts** | No passwords. You type your email and get a 6-digit code. Friends need an invite code (made on the Admin page). Logged-out visitors can see the schedule and revealed scores; write-ups are for members. |
+| **Accounts** | No passwords. You type your email and get a 6-digit code. Logged-out visitors see only the Home page: the current movie and past ratings. |
 
 ---
 
@@ -57,8 +57,7 @@ Once you have a domain you can switch to a provider like Resend or Brevo by chan
 ### 5. First run
 1. Open the site, tap **Sign in**, and enter your founder email. You'll get a code.
 2. Go to **Admin → Fetch from TMDB** to pull posters for all 48 movies.
-3. Create an **invite code** and send it to friends.
-4. On your phone: **Share → Add to Home Screen**.
+3. On your phone: **Share → Add to Home Screen**.
 
 ---
 

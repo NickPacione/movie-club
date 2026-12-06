@@ -2,7 +2,8 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import { loadClub, myScore, resultsFor } from '@/lib/data'
-import { getMember } from '@/lib/session'
+import { requireMember } from '@/lib/session'
+import { FRIENDS_ENABLED } from '@/lib/config'
 import { addDays, fmtDate, today, year } from '@/lib/dates'
 import { fmtScore } from '@/lib/scoring'
 import { posterUrl, tileColor } from '@/lib/poster'
@@ -19,7 +20,8 @@ export async function generateMetadata({ params }: PageProps<'/movies/[id]'>): P
 
 export default async function MoviePage({ params }: PageProps<'/movies/[id]'>) {
   const { id } = await params
-  const [club, member] = await Promise.all([loadClub(), getMember()])
+  const member = await requireMember(`/movies/${id}`)
+  const club = await loadClub()
   const movie = club.movies.find((m) => m.id === id)
   if (!movie) notFound()
   const r = resultsFor(club, movie)
@@ -79,11 +81,11 @@ export default async function MoviePage({ params }: PageProps<'/movies/[id]'>) {
               <div className="font-display text-[56px] font-extrabold leading-none text-accent">{fmtScore(r.founderAvg)}</div>
               <div className="text-xs text-[#D8C7A4]">{rank >= 0 ? `#${rank + 1} of ${ranked.length} all time` : 'No founder scores'}</div>
             </div>
-            <div className="flex-1 rounded-2xl bg-surface px-4 py-3.5">
+            {FRIENDS_ENABLED && <div className="flex-1 rounded-2xl bg-surface px-4 py-3.5">
               <div className="label">Public</div>
               <div className="font-display text-[56px] font-extrabold leading-none">{fmtScore(r.publicAvg)}</div>
               <div className="text-xs text-muted">{r.publicCount} rater{r.publicCount === 1 ? '' : 's'}</div>
-            </div>
+            </div>}
           </div>
 
           {r.founderScores.length > 0 && (

@@ -46,9 +46,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <Link href="/" className="font-display text-[26px] font-extrabold tracking-[0.12em] text-accent">
               {CLUB.toUpperCase()}
             </Link>
-            <nav aria-label="Main" className="hidden flex-1 md:block">
-              <NavLinks variant="top" />
-            </nav>
+            {member && (
+              <nav aria-label="Main" className="hidden flex-1 md:block">
+                <NavLinks variant="top" />
+              </nav>
+            )}
             <div className="ml-auto md:ml-0">
               {member ? (
                 <Link
@@ -68,12 +70,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           </div>
         </header>
         <main className="mx-auto max-w-5xl px-5 pb-[calc(110px+env(safe-area-inset-bottom))] pt-5 md:pb-16">{children}</main>
-        <nav
-          aria-label="Main"
-          className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-bg/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
-        >
-          <NavLinks variant="tabs" />
-        </nav>
+        {member && (
+          <nav
+            aria-label="Main"
+            className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-bg/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
+          >
+            <NavLinks variant="tabs" />
+          </nav>
+        )}
         <footer className="mx-auto max-w-5xl px-5 pb-[calc(100px+env(safe-area-inset-bottom))] text-xs text-faint md:pb-8">
           Movie data and posters from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.
         </footer>

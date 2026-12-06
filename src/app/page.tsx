@@ -8,7 +8,7 @@ import { Poster } from '@/components/poster'
 import { posterUrl, tileColor } from '@/lib/poster'
 import { WatchButton } from '@/components/watch-button'
 import { RevealOverlay } from '@/components/reveal-overlay'
-import { rankings, revealDataFor } from '@/lib/reveal-data'
+import { revealDataFor } from '@/lib/reveal-data'
 
 export const dynamic = 'force-dynamic'
 
@@ -37,8 +37,9 @@ export default async function Home() {
     slateBanner = (slates ?? []).find((s) => !seenYears.has(s.slate_year))?.slate_year ?? null
   }
 
+  if (!member) return <PublicHome club={club} current={current} now={now} pickerName={current ? name(current.picked_by) : ''} />
+
   const lastRevealed = [...club.movies].filter((m) => m.revealed_at && resultsFor(club, m).founderAvg != null).sort((a, b) => b.starts_on.localeCompare(a.starts_on))[0]
-  const recent = rankings(club).length ? club.movies.filter((m) => m.revealed_at).slice(-4).reverse() : []
 
   return (
     <div className="flex flex-col gap-6">
@@ -55,14 +56,14 @@ export default async function Home() {
       )}
 
       <div className="grid gap-6 md:grid-cols-[1.1fr_1fr] md:items-start">
-        {current ? <NowShowing movie={current} club={club} memberId={member?.id ?? null} now={now} pickerName={name(current.picked_by)} /> : (
+        {current ? <NowShowing movie={current} club={club} memberId={member.id} now={now} pickerName={name(current.picked_by)} /> : (
           <div className="rounded-3xl bg-surface p-6 text-muted">Nothing is scheduled right now. The next slate is on its way.</div>
         )}
 
         <div className="flex flex-col gap-6">
-          {member && current && <FounderStatus club={club} movie={current} />}
+          {current && <FounderStatus club={club} movie={current} />}
 
-          {member && <Backlog club={club} memberId={member.id} currentId={current?.id} />}
+          <Backlog club={club} memberId={member.id} currentId={current?.id} />
 
           {next && (
             <section className="flex flex-col gap-2.5">
@@ -89,25 +90,6 @@ export default async function Home() {
             </Link>
           )}
 
-          {!member && (
-            <section className="flex flex-col gap-3 rounded-2xl bg-surface p-5">
-              <h2 className="font-display text-3xl font-extrabold">WANT IN?</h2>
-              <p className="text-[15px] leading-relaxed text-soft">Friends of the club can score every movie too. You&apos;ll need an invite code from one of the founders.</p>
-              <Link href="/login" className="flex min-h-12 items-center justify-center rounded-2xl bg-accent font-bold text-accent-ink">Sign in or join</Link>
-            </section>
-          )}
-
-          {!member && recent.length > 0 && (
-            <section className="flex flex-col gap-1">
-              <h2 className="label mb-1">Recent verdicts</h2>
-              {recent.map((m) => (
-                <Link key={m.id} href={`/movies/${m.id}`} className="flex items-center justify-between border-b border-line py-2.5">
-                  <span className="font-medium">{m.title}</span>
-                  <span className="font-display text-2xl font-extrabold">{fmtScore(resultsFor(club, m).founderAvg)}</span>
-                </Link>
-              ))}
-            </section>
-          )}
         </div>
       </div>
     </div>
@@ -159,11 +141,7 @@ function NowShowing({ movie, club, memberId, now, pickerName }: { movie: Movie; 
                 </Link>
               </div>
             )
-          ) : (
-            <Link href={`/movies/${movie.id}`} className="flex min-h-12 items-center justify-center rounded-2xl bg-surface-2 text-[15px] font-semibold">
-              Details
-            </Link>
-          )}
+          ) : null}
         </div>
       </div>
     </section>
@@ -218,5 +196,38 @@ function Backlog({ club, memberId, currentId }: { club: Awaited<ReturnType<typeo
         <Link href="/history#unscored" className="flex min-h-11 items-center text-sm font-semibold text-accent">See all {list.length} →</Link>
       )}
     </section>
+  )
+}
+
+/** What logged-out visitors see: the current movie and every past rating. Nothing else is public. */
+function PublicHome({ club, current, now, pickerName }: { club: Awaited<ReturnType<typeof loadClub>>; current: Movie | null; now: string; pickerName: string }) {
+  const past = club.movies
+    .filter((m) => m.revealed_at)
+    .map((m) => ({ m, avg: resultsFor(club, m).founderAvg }))
+    .filter((x) => x.avg != null)
+    .sort((a, b) => b.m.starts_on.localeCompare(a.m.starts_on))
+  return (
+    <div className="grid gap-6 md:grid-cols-[1.1fr_1fr] md:items-start">
+      {current ? (
+        <NowShowing movie={current} club={club} memberId={null} now={now} pickerName={pickerName} />
+      ) : (
+        <div className="rounded-3xl bg-surface p-6 text-muted">Nothing is showing right now.</div>
+      )}
+      <section className="flex flex-col">
+        <h2 className="label mb-2">Past ratings</h2>
+        <ol className="flex flex-col">
+          {past.map(({ m, avg }) => (
+            <li key={m.id} className="flex items-center gap-3 border-b border-[#1F1F26] py-2.5">
+              <Poster title={m.title} path={m.poster_path} size="w185" className="h-14 w-10 flex-none rounded-md" textClass="text-[0px]" />
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-[15px] font-semibold">{m.title}</div>
+                <div className="text-xs text-muted">{fmtShort(m.starts_on)}, {year(m.starts_on)} · {club.memberById.get(m.picked_by ?? '')?.display_name}&apos;s pick</div>
+              </div>
+              <div className="font-display text-[28px] font-extrabold">{fmtScore(avg)}</div>
+            </li>
+          ))}
+        </ol>
+      </section>
+    </div>
   )
 }

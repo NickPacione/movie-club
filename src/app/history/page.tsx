@@ -1,7 +1,8 @@
 import Link from 'next/link'
 import type { Metadata } from 'next'
 import { backlogFor, loadClub, resultsFor } from '@/lib/data'
-import { getMember } from '@/lib/session'
+import { requireMember } from '@/lib/session'
+import { FRIENDS_ENABLED } from '@/lib/config'
 import { average, fmtScore } from '@/lib/scoring'
 import { fmtDate, today, year } from '@/lib/dates'
 import { Poster } from '@/components/poster'
@@ -11,8 +12,9 @@ export const metadata: Metadata = { title: 'History' }
 
 export default async function History({ searchParams }: PageProps<'/history'>) {
   const sp = await searchParams
-  const view = sp.view === 'public' ? 'public' : 'founders'
-  const [club, member] = await Promise.all([loadClub(), getMember()])
+  const view = FRIENDS_ENABLED && sp.view === 'public' ? 'public' : 'founders'
+  const member = await requireMember('/history')
+  const club = await loadClub()
   const now = today()
 
   const rows = club.movies
@@ -26,7 +28,7 @@ export default async function History({ searchParams }: PageProps<'/history'>) {
   const clubAvg = average(rows.map((x) => x.score!))
   const awaiting = club.movies.filter((m) => !m.revealed_at && m.starts_on <= now)
   const friendScores = club.scores.some((s) => s.submitted_at && club.memberById.get(s.member_id)?.role === 'friend')
-  const mine = member ? backlogFor(club, member.id, now).filter((m) => m.revealed_at) : []
+  const mine = backlogFor(club, member.id, now).filter((m) => m.revealed_at)
 
   const tab = (v: 'founders' | 'public', label: string) => (
     <Link
@@ -41,7 +43,7 @@ export default async function History({ searchParams }: PageProps<'/history'>) {
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-5">
       <h1 className="font-display text-[44px] font-extrabold leading-none">HISTORY</h1>
-      <div className="flex rounded-2xl bg-surface p-1">{tab('founders', 'Founders')}{tab('public', 'Public')}</div>
+      {FRIENDS_ENABLED && <div className="flex rounded-2xl bg-surface p-1">{tab('founders', 'Founders')}{tab('public', 'Public')}</div>}
       {view === 'public' && !friendScores && (
         <p className="rounded-2xl bg-surface px-4 py-3 text-[13px] leading-relaxed text-soft">No friends have scored yet, so public scores match the founders&apos; for now.</p>
       )}
