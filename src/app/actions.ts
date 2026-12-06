@@ -9,6 +9,7 @@ import { createSlateIfReady, revealIfAllFoundersIn } from '@/lib/reveal'
 import { today } from '@/lib/dates'
 import { movieDetails, searchMovies } from '@/lib/tmdb'
 import { FRIENDS_ENABLED } from '@/lib/config'
+import { siteUrl } from '@/lib/email'
 
 async function mustMember() {
   const m = await getMember()
@@ -35,6 +36,8 @@ export async function requestCode(_: LoginState, form: FormData): Promise<LoginS
   const email = String(form.get('email') || '').trim().toLowerCase()
   const code = String(form.get('invite') || '').trim().toUpperCase()
   const name = String(form.get('name') || '').trim().slice(0, 40)
+  const nextRaw = String(form.get('next') || '/')
+  const next = nextRaw.startsWith('/') && !nextRaw.startsWith('//') ? nextRaw : '/'
   if (!/^\S+@\S+\.\S+$/.test(email)) return { step: 'email', error: 'Enter a valid email.' }
 
   const { data: existing } = await db().from('members').select('id').eq('email', email).maybeSingle()
@@ -50,7 +53,11 @@ export async function requestCode(_: LoginState, form: FormData): Promise<LoginS
   }
 
   const supabase = await authClient()
-  const { error } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: true } })
+  const { error } = await supabase.auth.signInWithOtp({
+    email,
+    // The email holds a link (Supabase's default email) or a 6-digit code (custom template). Both work.
+    options: { shouldCreateUser: true, emailRedirectTo: `${siteUrl()}/auth/callback?next=${encodeURIComponent(next)}` },
+  })
   if (error) return { step: 'email', email, error: error.message }
   return { step: 'code', email }
 }

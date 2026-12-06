@@ -13,12 +13,14 @@ export function LoginForm({ next }: { next: string }) {
   if (sent.step === 'code') {
     return (
       <form action={check} className="flex flex-col gap-4">
-        <p className="text-[15px] leading-relaxed text-soft">We emailed a 6-digit code to <b className="text-ink">{sent.email}</b>. Enter it here.</p>
+        <p className="text-[15px] leading-relaxed text-soft">
+          Check <b className="text-ink">{sent.email}</b>. Tap the sign-in link in the email, on this device. If the email shows a 6-digit code instead, enter it below.
+        </p>
         <input type="hidden" name="email" value={sent.email} />
         <input type="hidden" name="next" value={next} />
         <label className="flex flex-col gap-1.5 text-sm font-semibold text-muted">
           Code
-          <input name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]*" maxLength={7} required autoFocus className={`${input} text-center font-display text-3xl font-extrabold tracking-[0.3em]`} />
+          <input name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]*" maxLength={7} required className={`${input} text-center font-display text-3xl font-extrabold tracking-[0.3em]`} />
         </label>
         {checked.error && <p role="alert" className="text-sm text-[#FFB4A8]">{checked.error}</p>}
         <button disabled={checking} className={primary}>{checking ? 'Checking…' : 'Sign in'}</button>
@@ -29,6 +31,7 @@ export function LoginForm({ next }: { next: string }) {
 
   return (
     <form action={send} className="flex flex-col gap-4">
+      <input type="hidden" name="next" value={next} />
       <label className="flex flex-col gap-1.5 text-sm font-semibold text-muted">
         Email
         <input name="email" type="email" autoComplete="email" required defaultValue={sent.email} className={input} />
@@ -48,7 +51,7 @@ export function LoginForm({ next }: { next: string }) {
       )}
       {sent.error && <p role="alert" className="text-sm text-[#FFB4A8]">{sent.error}</p>}
       <button disabled={sending} className={primary}>{sending ? 'Sending…' : sent.needsInvite ? 'Join and send code' : 'Email me a code'}</button>
-      <p className="text-center text-xs text-muted">No passwords. We email you a code each time you sign in.</p>
+      <p className="text-center text-xs text-muted">No passwords. We email you a sign-in link.</p>
     </form>
   )
 }
