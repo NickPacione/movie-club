@@ -7,6 +7,7 @@ import { db } from '@/lib/supabase'
 import { fmtShort } from '@/lib/dates'
 import { backfillPosters, createInvite, toggleInvite, updateMovie } from '@/app/actions'
 import { FRIENDS_ENABLED } from '@/lib/config'
+import { searchMovies } from '@/lib/tmdb'
 
 export const dynamic = 'force-dynamic'
 export const metadata: Metadata = { title: 'Admin' }
@@ -27,6 +28,22 @@ export default async function Admin({ searchParams }: PageProps<'/admin'>) {
   const year = years.includes(Number(sp.year)) ? Number(sp.year) : latest
   const missingPosters = club.movies.filter((m) => !m.poster_path).length
 
+  // System check: is every service reachable with the keys in Vercel?
+  let tmdb: { ok: boolean; note: string }
+  try {
+    const hits = await searchMovies('Jaws')
+    tmdb = { ok: hits.length > 0, note: hits.length ? `Working (found "${hits[0].title}")` : 'Connected, but the test search returned nothing' }
+  } catch (e) {
+    tmdb = { ok: false, note: e instanceof Error ? e.message : 'Failed' }
+  }
+  const checks = [
+    { name: 'Database (Supabase)', ok: club.movies.length > 0, note: `${club.movies.length} movies, ${club.scores.length} scores, ${club.members.length} members` },
+    { name: 'Founder logins linked', ok: club.founders.every((f) => f.email && !f.email.endsWith('@example.com')), note: club.founders.map((f) => `${f.display_name}: ${f.email}`).join(' · ') },
+    { name: 'Movie search (TMDB)', ok: tmdb.ok, note: tmdb.note },
+    { name: 'Nightly reveal job', ok: !!process.env.CRON_SECRET, note: process.env.CRON_SECRET ? 'CRON_SECRET is set' : 'CRON_SECRET is missing in Vercel' },
+    { name: 'Email notifications', ok: !!(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS), note: process.env.SMTP_HOST ? 'SMTP is set' : 'Not set up yet (optional). Reveals still work; just no emails.', optional: true },
+  ]
+
   // Duplicate check: the same film appearing more than once anywhere in the schedule
   const groups = new Map<string, typeof club.movies>()
   for (const m of club.movies) {
@@ -38,6 +55,19 @@ export default async function Admin({ searchParams }: PageProps<'/admin'>) {
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-8">
       <h1 className="font-display text-5xl font-extrabold leading-none">ADMIN</h1>
+
+      <section className="flex flex-col gap-2">
+        <h2 className="label">System check</h2>
+        {checks.map((c) => (
+          <div key={c.name} className="flex items-start gap-3 rounded-xl bg-surface px-4 py-3">
+            <span aria-hidden="true" className={`mt-0.5 font-bold ${c.ok ? 'text-good' : c.optional ? 'text-muted' : 'text-[#FFB4A8]'}`}>{c.ok ? '✓' : c.optional ? '–' : '✕'}</span>
+            <div className="min-w-0">
+              <div className="text-sm font-semibold">{c.name} <span className="sr-only">{c.ok ? 'OK' : 'needs attention'}</span></div>
+              <div className="break-words text-xs text-muted">{c.note}</div>
+            </div>
+          </div>
+        ))}
+      </section>
 
       {dupes.length > 0 && (
         <section className="flex flex-col gap-2 rounded-2xl border border-[#5A3420] bg-[#2A1A12] p-4">

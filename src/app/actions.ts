@@ -229,8 +229,18 @@ export async function unsubmitPicks(year: number) {
 
 // ── TMDB lookups for the pick form ───────────────────────────────────────────
 
-export async function lookupTitle(query: string) {
+export type LookupResult = { ok: true; hits: Awaited<ReturnType<typeof lookupTitleInner>> } | { ok: false; error: string }
+
+export async function lookupTitle(query: string): Promise<LookupResult> {
   await mustMember()
+  try {
+    return { ok: true, hits: await lookupTitleInner(query) }
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : 'Movie search failed' }
+  }
+}
+
+async function lookupTitleInner(query: string) {
   const q = query.trim()
   if (q.length < 2) return []
   const [hits, { data: watched }] = await Promise.all([

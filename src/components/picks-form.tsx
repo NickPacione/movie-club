@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { lookupDetails, lookupTitle, savePicks, submitPicks, unsubmitPicks, type PickInput } from '@/app/actions'
 import { posterUrl } from '@/lib/poster'
 
-type Hit = Awaited<ReturnType<typeof lookupTitle>>[number]
+type Hit = Extract<Awaited<ReturnType<typeof lookupTitle>>, { ok: true }>['hits'][number]
 type Slot = PickInput & { watchedOn: string | null }
 
 const fmt = (iso: string) => new Date(iso + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
@@ -152,6 +152,7 @@ function TitleField({ value, onType, onPick }: { value: string; onType: (v: stri
   const [hits, setHits] = useState<Hit[]>([])
   const [show, setShow] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const latest = useRef('')
 
@@ -167,9 +168,11 @@ function TitleField({ value, onType, onPick }: { value: string; onType: (v: stri
       setLoading(true)
       try {
         const r = await lookupTitle(v)
-        if (latest.current === v) setHits(r)
+        if (latest.current !== v) return
+        if (r.ok) { setHits(r.hits); setErr(null) } else { setHits([]); setErr(r.error) }
       } catch {
         setHits([])
+        setErr('Movie search failed. Check your connection.')
       } finally {
         setLoading(false)
       }
@@ -192,6 +195,7 @@ function TitleField({ value, onType, onPick }: { value: string; onType: (v: stri
         aria-controls="pick-suggestions"
         className="min-h-11 rounded-xl border border-[#2E2E38] bg-[#0F0F13] px-3 text-[15px] text-ink placeholder:text-[#6E6A78]"
       />
+      {err && <p role="alert" className="rounded-xl bg-[#2A1212] px-3 py-2.5 text-[13px] text-[#FFB4A8]">{err} You can still type the details in by hand.</p>}
       {show && (hits.length > 0 || loading) && (
         <ul id="pick-suggestions" role="listbox" className="overflow-hidden rounded-xl border border-[#2E2E38] bg-[#0F0F13]">
           {loading && hits.length === 0 && <li className="px-3 py-3 text-sm text-muted">Searching…</li>}
