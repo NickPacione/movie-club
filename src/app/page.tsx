@@ -1,69 +1,222 @@
-import Image from "next/image";
+import Link from 'next/link'
+import { currentMovie, loadClub, myScore, nextMovie, resultsFor, backlogFor, type Movie } from '@/lib/data'
+import { getMember } from '@/lib/session'
+import { db } from '@/lib/supabase'
+import { daysBetween, fmtDate, fmtShort, today, year, addDays, daysAgoIso } from '@/lib/dates'
+import { fmtScore } from '@/lib/scoring'
+import { Poster } from '@/components/poster'
+import { posterUrl, tileColor } from '@/lib/poster'
+import { WatchButton } from '@/components/watch-button'
+import { RevealOverlay } from '@/components/reveal-overlay'
+import { rankings, revealDataFor } from '@/lib/reveal-data'
 
-export default function Home() {
+export const dynamic = 'force-dynamic'
+
+export default async function Home() {
+  const [club, member] = await Promise.all([loadClub(), getMember()])
+  const now = today()
+  const current = currentMovie(club, now)
+  const next = nextMovie(club, now)
+  const name = (id: string | null) => (id ? club.memberById.get(id)?.display_name ?? '' : '')
+
+  // A reveal this person hasn't seen yet (only for movies revealed after they joined)
+  let pendingReveal = null
+  let slateBanner: number | null = null
+  if (member) {
+    const [{ data: seen }, { data: slates }, { data: slateSeen }] = await Promise.all([
+      db().from('reveal_views').select('movie_id').eq('member_id', member.id),
+      db().from('slates').select('slate_year,revealed_at').not('revealed_at', 'is', null).gte('revealed_at', daysAgoIso(7)),
+      db().from('slate_views').select('slate_year').eq('member_id', member.id),
+    ])
+    const seenIds = new Set((seen ?? []).map((r) => r.movie_id))
+    const unseen = club.movies
+      .filter((m) => m.revealed_at && m.revealed_at > member.created_at && !seenIds.has(m.id))
+      .sort((a, b) => b.revealed_at!.localeCompare(a.revealed_at!))[0]
+    if (unseen && resultsFor(club, unseen).founderAvg != null) pendingReveal = revealDataFor(club, unseen)
+    const seenYears = new Set((slateSeen ?? []).map((s) => s.slate_year))
+    slateBanner = (slates ?? []).find((s) => !seenYears.has(s.slate_year))?.slate_year ?? null
+  }
+
+  const lastRevealed = [...club.movies].filter((m) => m.revealed_at && resultsFor(club, m).founderAvg != null).sort((a, b) => b.starts_on.localeCompare(a.starts_on))[0]
+  const recent = rankings(club).length ? club.movies.filter((m) => m.revealed_at).slice(-4).reverse() : []
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div className="flex flex-col gap-6">
+      {pendingReveal && <RevealOverlay data={pendingReveal} />}
+
+      {slateBanner && (
+        <Link href="/schedule" className="flex items-center justify-between rounded-2xl border border-[#3A2F1C] bg-[#1A160F] px-5 py-4">
+          <div>
+            <div className="label text-[#D8C7A4]">All picks are in</div>
+            <div className="font-display text-3xl font-extrabold text-accent">THE {slateBanner} SLATE IS HERE</div>
+          </div>
+          <span aria-hidden="true" className="text-2xl text-accent">→</span>
+        </Link>
+      )}
+
+      <div className="grid gap-6 md:grid-cols-[1.1fr_1fr] md:items-start">
+        {current ? <NowShowing movie={current} club={club} memberId={member?.id ?? null} now={now} pickerName={name(current.picked_by)} /> : (
+          <div className="rounded-3xl bg-surface p-6 text-muted">Nothing is scheduled right now. The next slate is on its way.</div>
+        )}
+
+        <div className="flex flex-col gap-6">
+          {member && current && <FounderStatus club={club} movie={current} />}
+
+          {member && <Backlog club={club} memberId={member.id} currentId={current?.id} />}
+
+          {next && (
+            <section className="flex flex-col gap-2.5">
+              <h2 className="label">Up next</h2>
+              <Link href={`/movies/${next.id}`} className="flex items-center gap-3.5 rounded-2xl bg-surface p-3">
+                <Poster title={next.title} path={next.poster_path} size="w185" className="h-20 w-14 flex-none rounded-lg" />
+                <div>
+                  <div className="text-base font-semibold">{next.title}</div>
+                  <div className="text-[13px] text-muted">
+                    Starts {fmtShort(next.starts_on)} · {name(next.picked_by)}&apos;s pick{next.runtime_minutes ? ` · ${next.runtime_minutes} min` : ''}
+                  </div>
+                </div>
+              </Link>
+            </section>
+          )}
+
+          {lastRevealed && (
+            <Link href={`/movies/${lastRevealed.id}`} className="flex min-h-11 items-center justify-between rounded-2xl bg-surface px-4 py-3.5">
+              <div>
+                <div className="label">Last reveal</div>
+                <div className="font-semibold">{lastRevealed.title}</div>
+              </div>
+              <div className="font-display text-4xl font-extrabold text-accent">{fmtScore(resultsFor(club, lastRevealed).founderAvg)}</div>
+            </Link>
+          )}
+
+          {!member && (
+            <section className="flex flex-col gap-3 rounded-2xl bg-surface p-5">
+              <h2 className="font-display text-3xl font-extrabold">WANT IN?</h2>
+              <p className="text-[15px] leading-relaxed text-soft">Friends of the club can score every movie too. You&apos;ll need an invite code from one of the founders.</p>
+              <Link href="/login" className="flex min-h-12 items-center justify-center rounded-2xl bg-accent font-bold text-accent-ink">Sign in or join</Link>
+            </section>
+          )}
+
+          {!member && recent.length > 0 && (
+            <section className="flex flex-col gap-1">
+              <h2 className="label mb-1">Recent verdicts</h2>
+              {recent.map((m) => (
+                <Link key={m.id} href={`/movies/${m.id}`} className="flex items-center justify-between border-b border-line py-2.5">
+                  <span className="font-medium">{m.title}</span>
+                  <span className="font-display text-2xl font-extrabold">{fmtScore(resultsFor(club, m).founderAvg)}</span>
+                </Link>
+              ))}
+            </section>
+          )}
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+      </div>
     </div>
-  );
+  )
+}
+
+function NowShowing({ movie, club, memberId, now, pickerName }: { movie: Movie; club: Awaited<ReturnType<typeof loadClub>>; memberId: string | null; now: string; pickerName: string }) {
+  const total = daysBetween(movie.starts_on, movie.ends_on) + 1
+  const elapsed = daysBetween(movie.starts_on, now) + 1
+  const left = daysBetween(now, movie.ends_on)
+  const mine = memberId ? myScore(club, memberId, movie.id) : null
+  return (
+    <section className="flex flex-col gap-3">
+      <h2 className="label">Now showing</h2>
+      <div className="overflow-hidden rounded-3xl bg-surface">
+        <div className="relative flex h-[230px] flex-col justify-end gap-1.5 overflow-hidden p-5 md:h-[300px]">
+          {movie.poster_path ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={posterUrl(movie.poster_path, 'w780')!} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover opacity-60" />
+          ) : (
+            <div aria-hidden="true" className="absolute inset-0" style={{ background: tileColor(movie.title) }} />
+          )}
+          <div className="absolute inset-0 bg-gradient-to-t from-surface via-surface/40 to-transparent" />
+          <div className="relative text-xs font-semibold tracking-wider text-soft">{pickerName.toUpperCase()}&apos;S PICK</div>
+          <h1 className="relative font-display text-[44px] font-extrabold uppercase leading-[0.95] md:text-[56px]">{movie.title}</h1>
+        </div>
+        <div className="flex flex-col gap-3.5 px-[18px] pt-4 pb-[18px]">
+          <div className="text-sm text-muted">{[year(movie.release_date), movie.runtime_minutes && `${movie.runtime_minutes} min`, movie.genre].filter(Boolean).join(' · ')}</div>
+          <div className="flex flex-col gap-2">
+            <div className="h-1.5 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={elapsed} aria-label="Viewing window">
+              <div className="h-full bg-accent" style={{ width: `${Math.min(100, (elapsed / total) * 100)}%` }} />
+            </div>
+            <div className="flex justify-between text-[13px]">
+              <span className="text-muted">{fmtShort(movie.starts_on)} – {fmtShort(movie.ends_on)}</span>
+              <span className="font-semibold">{left === 0 ? 'Last day' : `${left} day${left === 1 ? '' : 's'} left`}</span>
+            </div>
+          </div>
+          {memberId ? (
+            mine?.submitted_at ? (
+              <Link href={`/movies/${movie.id}/score`} className="flex min-h-12 items-center justify-between rounded-2xl bg-surface-2 px-4">
+                <span className="text-[15px] font-semibold">Your score · locked in</span>
+                <span className="font-display text-3xl font-extrabold text-accent">{fmtScore(mine.weighted)}</span>
+              </Link>
+            ) : (
+              <div className="flex gap-2.5">
+                <WatchButton movieId={movie.id} watched={!!mine?.watched_at} />
+                <Link href={`/movies/${movie.id}/score`} className="flex min-h-12 flex-1 items-center justify-center rounded-2xl bg-accent text-[15px] font-bold text-accent-ink">
+                  Score it
+                </Link>
+              </div>
+            )
+          ) : (
+            <Link href={`/movies/${movie.id}`} className="flex min-h-12 items-center justify-center rounded-2xl bg-surface-2 text-[15px] font-semibold">
+              Details
+            </Link>
+          )}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function FounderStatus({ club, movie }: { club: Awaited<ReturnType<typeof loadClub>>; movie: Movie }) {
+  const rows = club.founders.map((f) => {
+    const s = club.scores.find((x) => x.movie_id === movie.id && x.member_id === f.id)
+    return { f, status: s?.submitted_at ? 'Scored' : s?.watched_at ? 'Watched' : 'Not yet' }
+  })
+  const n = rows.filter((r) => r.status === 'Scored').length
+  return (
+    <section className="flex flex-col gap-3 rounded-2xl bg-surface px-[18px] py-4">
+      <div className="flex items-baseline justify-between">
+        <h2 className="text-[15px] font-semibold">Founders</h2>
+        <div className="text-[13px] text-muted">{n} of {rows.length} scored</div>
+      </div>
+      <div className="flex gap-2.5">
+        {rows.map(({ f, status }) => (
+          <div key={f.id} className="flex flex-1 flex-col items-center gap-1 rounded-xl bg-surface-2 p-2.5">
+            <div className="font-bold" style={{ color: f.color ?? undefined }}>{f.display_name}</div>
+            <div className={`text-xs ${status === 'Scored' ? 'font-semibold text-good' : 'text-muted'}`}>{status}</div>
+          </div>
+        ))}
+      </div>
+      <p className="text-[13px] leading-relaxed text-muted">
+        Scores stay hidden until all three founders are in or the window closes on {fmtDate(addDays(movie.ends_on, 1), { month: 'short', day: 'numeric' })}.
+      </p>
+    </section>
+  )
+}
+
+function Backlog({ club, memberId, currentId }: { club: Awaited<ReturnType<typeof loadClub>>; memberId: string; currentId?: string }) {
+  const list = backlogFor(club, memberId).filter((m) => m.id !== currentId).reverse()
+  if (!list.length) return null
+  return (
+    <section className="flex flex-col gap-2.5 rounded-2xl border border-[#3A2F1C] bg-[#1A160F] px-[18px] py-4">
+      <h2 className="font-display text-[30px] font-extrabold leading-none text-accent">
+        {list.length} MOVIE{list.length === 1 ? '' : 'S'} TO CATCH UP ON
+      </h2>
+      <p className="text-sm leading-relaxed text-soft">These windows have closed, but you can still add a score. It&apos;s marked as late.</p>
+      <div className="flex flex-col">
+        {list.slice(0, 3).map((m) => (
+          <Link key={m.id} href={`/movies/${m.id}/score`} className="flex min-h-11 items-center justify-between text-sm">
+            <span>{m.title}</span>
+            <span className="text-muted">{fmtShort(m.starts_on)}, {year(m.starts_on)}</span>
+          </Link>
+        ))}
+      </div>
+      {list.length > 3 && (
+        <Link href="/history#unscored" className="flex min-h-11 items-center text-sm font-semibold text-accent">See all {list.length} →</Link>
+      )}
+    </section>
+  )
 }

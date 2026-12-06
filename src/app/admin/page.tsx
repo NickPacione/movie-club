@@ -1,0 +1,128 @@
+import Link from 'next/link'
+import { redirect } from 'next/navigation'
+import type { Metadata } from 'next'
+import { loadClub, latestSlateYear } from '@/lib/data'
+import { requireMember } from '@/lib/session'
+import { db } from '@/lib/supabase'
+import { fmtShort } from '@/lib/dates'
+import { backfillPosters, createInvite, toggleInvite, updateMovie } from '@/app/actions'
+
+export const dynamic = 'force-dynamic'
+export const metadata: Metadata = { title: 'Admin' }
+
+const norm = (t: string) => t.toLowerCase().replace(/^the\s+/, '').replace(/[^a-z0-9]/g, '')
+const input = 'min-h-11 rounded-xl border border-[#2E2E38] bg-[#0F0F13] px-3 text-[15px] text-ink'
+
+export default async function Admin({ searchParams }: PageProps<'/admin'>) {
+  const me = await requireMember('/admin')
+  if (!me.is_admin) redirect('/')
+  const sp = await searchParams
+  const [club, latest, { data: invites }] = await Promise.all([
+    loadClub(),
+    latestSlateYear(),
+    db().from('invite_codes').select('*').order('created_at', { ascending: false }),
+  ])
+  const years = [...new Set(club.movies.map((m) => m.slate_year))].sort()
+  const year = years.includes(Number(sp.year)) ? Number(sp.year) : latest
+  const missingPosters = club.movies.filter((m) => !m.poster_path).length
+
+  // Duplicate check: the same film appearing more than once anywhere in the schedule
+  const groups = new Map<string, typeof club.movies>()
+  for (const m of club.movies) {
+    const k = m.tmdb_id ? `t${m.tmdb_id}` : norm(m.title)
+    groups.set(k, [...(groups.get(k) ?? []), m])
+  }
+  const dupes = [...groups.values()].filter((g) => g.length > 1)
+
+  return (
+    <div className="mx-auto flex max-w-2xl flex-col gap-8">
+      <h1 className="font-display text-5xl font-extrabold leading-none">ADMIN</h1>
+
+      {dupes.length > 0 && (
+        <section className="flex flex-col gap-2 rounded-2xl border border-[#5A3420] bg-[#2A1A12] p-4">
+          <h2 className="font-semibold text-[#FFC9A8]">Possible duplicates</h2>
+          {dupes.map((g) => (
+            <p key={g[0].id} className="text-sm text-[#FFC9A8]">
+              <b>{g[0].title}</b>: {g.map((m) => `${fmtShort(m.starts_on)} ${m.slate_year} (${club.memberById.get(m.picked_by ?? '')?.display_name})`).join(', ')}
+            </p>
+          ))}
+        </section>
+      )}
+
+      <section className="flex flex-col gap-3">
+        <h2 className="label">Invite codes</h2>
+        <form action={createInvite} className="flex flex-wrap gap-2">
+          <input name="code" placeholder="Code (blank = random)" className={`${input} flex-1 uppercase`} aria-label="Invite code" />
+          <input name="max_uses" type="number" min={1} defaultValue={25} className={`${input} w-24`} aria-label="Max uses" />
+          <button className="min-h-11 rounded-xl bg-accent px-4 font-bold text-accent-ink">Create</button>
+        </form>
+        {(invites ?? []).map((iv) => (
+          <div key={iv.code} className="flex items-center justify-between rounded-xl bg-surface px-4 py-2.5">
+            <div>
+              <div className="font-mono text-lg font-semibold tracking-widest">{iv.code}</div>
+              <div className="text-xs text-muted">{iv.uses} of {iv.max_uses} used{iv.active ? '' : ' · off'}</div>
+            </div>
+            <form action={toggleInvite.bind(null, iv.code, !iv.active)}>
+              <button className="min-h-11 rounded-xl border border-[#3A3A45] px-3.5 text-sm font-semibold">{iv.active ? 'Turn off' : 'Turn on'}</button>
+            </form>
+          </div>
+        ))}
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="label">Posters</h2>
+        <form action={backfillPosters} className="flex items-center justify-between gap-3 rounded-xl bg-surface px-4 py-3">
+          <span className="text-sm text-soft">{missingPosters} movie{missingPosters === 1 ? '' : 's'} without a TMDB poster</span>
+          <button className="min-h-11 rounded-xl bg-surface-2 px-4 text-sm font-semibold">Fetch from TMDB</button>
+        </form>
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="label">Schedule</h2>
+          <nav aria-label="Year" className="flex gap-1">
+            {years.map((y) => (
+              <Link key={y} href={`/admin?year=${y}`} className={`flex min-h-10 items-center rounded-full px-3 text-sm font-semibold ${y === year ? 'bg-surface-2' : 'text-muted'}`}>{y}</Link>
+            ))}
+          </nav>
+        </div>
+        {club.movies.filter((m) => m.slate_year === year).map((m) => (
+          <details key={m.id} className="rounded-xl bg-surface">
+            <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 px-4">
+              <span className="w-16 text-sm text-muted">{fmtShort(m.starts_on)}</span>
+              <span className="flex-1 truncate font-semibold">{m.title}</span>
+              <span className="text-xs" style={{ color: club.memberById.get(m.picked_by ?? '')?.color ?? undefined }}>{club.memberById.get(m.picked_by ?? '')?.display_name}</span>
+            </summary>
+            <form action={updateMovie} className="grid grid-cols-2 gap-2.5 px-4 pb-4">
+              <input type="hidden" name="id" value={m.id} />
+              <Field label="Title" name="title" value={m.title} wide />
+              <Field label="Starts" name="starts_on" value={m.starts_on} type="date" />
+              <Field label="Ends" name="ends_on" value={m.ends_on} type="date" />
+              <label className="flex flex-col gap-1 text-xs font-semibold text-muted">
+                Picked by
+                <select name="picked_by" defaultValue={m.picked_by ?? ''} className={input}>
+                  {club.founders.map((f) => <option key={f.id} value={f.id}>{f.display_name}</option>)}
+                </select>
+              </label>
+              <Field label="Genre" name="genre" value={m.genre ?? ''} />
+              <Field label="Runtime (min)" name="runtime_minutes" value={m.runtime_minutes?.toString() ?? ''} />
+              <Field label="Release date" name="release_date" value={m.release_date ?? ''} type="date" />
+              <Field label="TMDB id" name="tmdb_id" value={m.tmdb_id?.toString() ?? ''} />
+              <Field label="Wikipedia link" name="wikipedia_url" value={m.wikipedia_url ?? ''} wide />
+              <button className="col-span-2 min-h-11 rounded-xl bg-accent font-bold text-accent-ink">Save</button>
+            </form>
+          </details>
+        ))}
+      </section>
+    </div>
+  )
+}
+
+function Field({ label, name, value, type = 'text', wide }: { label: string; name: string; value: string; type?: string; wide?: boolean }) {
+  return (
+    <label className={`flex flex-col gap-1 text-xs font-semibold text-muted ${wide ? 'col-span-2' : ''}`}>
+      {label}
+      <input name={name} type={type} defaultValue={value} className={input} />
+    </label>
+  )
+}
