@@ -2,6 +2,7 @@ import Link from 'next/link'
 import type { Metadata } from 'next'
 import { requireMember } from '@/lib/session'
 import { signOut, updateName } from '@/app/actions'
+import { PasswordForm } from '@/components/password-form'
 
 export const metadata: Metadata = { title: 'Account' }
 
@@ -19,6 +20,8 @@ export default async function Me() {
           <button className="min-h-12 rounded-xl bg-surface-2 px-4 font-semibold">Save</button>
         </div>
       </form>
+
+      <PasswordForm />
 
       <section className="flex flex-col gap-2 rounded-2xl bg-surface p-4 text-sm leading-relaxed text-soft">
         <h2 className="font-semibold text-ink">Put it on your home screen</h2>

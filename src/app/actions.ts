@@ -73,6 +73,28 @@ export async function verifyCode(_: LoginState, form: FormData): Promise<LoginSt
   redirect(next.startsWith('/') ? next : '/')
 }
 
+/** Email + password sign-in. Accounts are created by the admin in Supabase (Authentication → Users). */
+export async function signInWithPassword(_: LoginState, form: FormData): Promise<LoginState> {
+  const email = String(form.get('email') || '').trim().toLowerCase()
+  const password = String(form.get('password') || '')
+  const nextRaw = String(form.get('next') || '/')
+  const next = nextRaw.startsWith('/') && !nextRaw.startsWith('//') ? nextRaw : '/'
+  if (!email || !password) return { step: 'email', email, error: 'Enter your email and password.' }
+  const supabase = await authClient()
+  const { error } = await supabase.auth.signInWithPassword({ email, password })
+  if (error) return { step: 'email', email, error: "That email and password don't match." }
+  redirect(next)
+}
+
+export async function changePassword(_: { ok?: boolean; error?: string }, form: FormData): Promise<{ ok?: boolean; error?: string }> {
+  await mustMember()
+  const password = String(form.get('password') || '')
+  if (password.length < 8) return { error: 'Use at least 8 characters.' }
+  const supabase = await authClient()
+  const { error } = await supabase.auth.updateUser({ password })
+  return error ? { error: error.message } : { ok: true }
+}
+
 export async function signOut() {
   const supabase = await authClient()
   await supabase.auth.signOut()
