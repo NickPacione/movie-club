@@ -57,7 +57,7 @@ export default async function Schedule({ searchParams }: PageProps<'/schedule'>)
         <Link href="/admin" className="flex min-h-11 items-center text-sm font-semibold text-muted">Admin: edit schedule, invites, posters →</Link>
       )}
 
-      {!intro && <YearStrip year={year} items={items} />}
+      <YearStrip year={year} items={items} />
 
       <SlateList key={year} year={year} items={items} intro={intro} />
     </div>

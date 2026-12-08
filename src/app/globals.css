@@ -79,3 +79,11 @@ input[type="range"].big::-webkit-slider-thumb { width: 38px; height: 38px; borde
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+/* Slate reveal: each card pops up */
+@keyframes pop-card {
+  0% { opacity: 0; transform: translateY(28px) scale(0.92); }
+  60% { opacity: 1; transform: translateY(-4px) scale(1.01); }
+  100% { opacity: 1; transform: none; }
+}
+.pop-card { animation: pop-card 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both; }

@@ -20,6 +20,9 @@ export type TimelineItem = {
   missingMine: boolean // the viewer hasn't scored a movie whose window has started
   status: string // one short line, e.g. "8 days left" or "Starts in 9 days"
   progress: number // 0–1 through the viewing window (only for "now")
+  posterPath: string | null
+  meta: string // "1963 · 172 min · Epic War Adventure"
+  dateLabel: string // "Jan 1"
 }
 
 /** Everything the year strip and schedule list need, for one slate year, from one viewer's point of view. */
@@ -55,6 +58,9 @@ export function timeline(club: Club, year: number, memberId: string | null, on =
       missingMine,
       status,
       progress: state === 'now' ? Math.min(1, (daysBetween(m.starts_on, on) + 1) / total) : 0,
+      posterPath: m.poster_path,
+      meta: [m.release_date?.slice(0, 4), m.runtime_minutes && `${m.runtime_minutes} min`, m.genre].filter(Boolean).join(' · '),
+      dateLabel: fmtDate(m.starts_on, { month: 'short', day: 'numeric' }),
     }
   })
 }
