@@ -22,12 +22,11 @@ export default async function Schedule({ searchParams }: PageProps<'/schedule'>)
   const freshSlate = withinDays(club.slates.find((s) => s.slate_year === latest)?.revealed_at, 7)
   const year = years.includes(Number(sp.year)) ? Number(sp.year) : freshSlate && years.includes(latest) ? latest : nowYear
 
-  // Reveal week: the slate plays face-down once for each member during its first 7 days.
+  // Reveal week: the slate plays by itself once for each member during its first 7 days.
+  // After that (and for every past year) it's always available from the "Watch the reveal" button.
   let intro = false
-  let replayable = false
   if (member) {
     if (withinDays(club.slates.find((s) => s.slate_year === year)?.revealed_at, 7)) {
-      replayable = true
       const { data: seen } = await db().from('slate_views').select('slate_year').eq('member_id', member.id).eq('slate_year', year).maybeSingle()
       intro = !seen
     }
@@ -60,7 +59,7 @@ export default async function Schedule({ searchParams }: PageProps<'/schedule'>)
 
       {!intro && <YearStrip year={year} items={items} />}
 
-      <SlateList key={year} year={year} items={items} intro={intro} replayable={replayable} />
+      <SlateList key={year} year={year} items={items} intro={intro} />
     </div>
   )
 }

@@ -9,7 +9,7 @@ import type { TimelineItem } from '@/lib/timeline'
  * The year's schedule, grouped by month, with a clear status on every movie.
  * Opens scrolled to what's showing now. During reveal week it starts face-down and flips in one by one.
  */
-export function SlateList({ year, items, intro, replayable }: { year: number; items: TimelineItem[]; intro: boolean; replayable: boolean }) {
+export function SlateList({ year, items, intro }: { year: number; items: TimelineItem[]; intro: boolean }) {
   const [started, setStarted] = useState(!intro)
   const [n, setN] = useState(intro ? 0 : items.length)
   const iv = useRef<ReturnType<typeof setInterval> | null>(null)
@@ -22,6 +22,7 @@ export function SlateList({ year, items, intro, replayable }: { year: number; it
 
   function run() {
     if (iv.current) clearInterval(iv.current)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
     setStarted(true)
     setN(0)
     void markSlateSeen(year)
@@ -43,8 +44,11 @@ export function SlateList({ year, items, intro, replayable }: { year: number; it
 
   return (
     <div className="relative flex flex-col gap-5">
-      {replayable && started && n >= items.length && (
-        <button onClick={run} className="self-end min-h-11 rounded-xl border border-[#3A3835] px-3.5 text-[13px] font-semibold">Replay the reveal</button>
+      {started && n >= items.length && items.length > 0 && (
+        <button onClick={run} className="flex min-h-11 items-center gap-2 self-start rounded-full bg-surface px-4 text-[13px] font-semibold">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
+          Watch the {year} reveal
+        </button>
       )}
       {months.map((m) => (
         <section key={m.name} className="flex flex-col gap-2">
