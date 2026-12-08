@@ -3,7 +3,7 @@
 import { useActionState } from 'react'
 import { signInWithPassword, type LoginState } from '@/app/actions'
 
-const input = 'min-h-12 rounded-xl border border-[#2E2E38] bg-surface px-3.5 text-base text-ink placeholder:text-[#6E6A78]'
+const input = 'min-h-12 rounded-xl border border-[#3A3835] bg-surface px-3.5 text-base text-ink placeholder:text-[#6E6A78]'
 
 /**
  * Founders sign in with an email and password the admin created for them in Supabase.
@@ -26,7 +26,7 @@ export function LoginForm({ next }: { next: string }) {
       <button disabled={pending} className="min-h-14 rounded-2xl bg-ink text-[17px] font-bold text-bg disabled:opacity-60">
         {pending ? 'Signing in…' : 'Sign in'}
       </button>
-      <p className="text-center text-xs text-muted">Founders only for now. Ask Nick if you need your login.</p>
+      <p className="text-center text-xs text-muted">Forgot your password? Ask Nick to set a new one.</p>
     </form>
   )
 }

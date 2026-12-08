@@ -21,6 +21,7 @@ export function PicksForm({ year, dates, initial, submitted, others }: {
   const [picks, setPicks] = useState<Slot[]>(initial)
   const [open, setOpen] = useState(initial.findIndex((p) => !p.title.trim()))
   const [msg, setMsg] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null)
+  const [editing, setEditing] = useState<number | null>(null) // slot whose detail fields are expanded
   const [pending, start] = useTransition()
   const filled = picks.filter((p) => p.title.trim()).length
 
@@ -56,7 +57,7 @@ export function PicksForm({ year, dates, initial, submitted, others }: {
           <div key={p.slot} className="overflow-hidden rounded-2xl bg-surface">
             <button
               type="button"
-              onClick={() => !submitted && setOpen(isOpen ? -1 : i)}
+              onClick={() => { if (!submitted) { setOpen(isOpen ? -1 : i); setEditing(null) } }}
               aria-expanded={isOpen}
               className="flex min-h-14 w-full items-center gap-3 px-4 text-left"
             >
@@ -98,13 +99,36 @@ export function PicksForm({ year, dates, initial, submitted, others }: {
                     Heads up: the club already watched this on {fmt(p.watchedOn)}. You can keep it, but the admin will see it flagged.
                   </p>
                 )}
-                <Field label="Genre" value={p.genre} onChange={(v) => update(i, { genre: v })} placeholder="e.g. Crime/Thriller" />
-                <div className="flex gap-2.5">
-                  <Field label="Runtime (min)" value={p.runtime_minutes} onChange={(v) => update(i, { runtime_minutes: v.replace(/\D/g, '') })} placeholder="124" inputMode="numeric" />
-                  <Field label="Release date" type="date" value={p.release_date} onChange={(v) => update(i, { release_date: v })} />
-                </div>
-                <Field label="Wikipedia link" value={p.wikipedia_url} onChange={(v) => update(i, { wikipedia_url: v })} placeholder="https://en.wikipedia.org/…" inputMode="url" />
-                <p className="text-xs text-muted">Pick a suggestion to fill everything in. You can still edit any field.</p>
+                {p.title.trim() && editing !== i && (
+                  // Compact summary once a movie is chosen; the fields stay tucked away unless you edit
+                  <div className="flex items-center gap-3 rounded-xl bg-[#171614] p-2.5">
+                    {p.poster_path ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={posterUrl(p.poster_path, 'w185')!} alt="" className="h-[60px] w-10 flex-none rounded object-cover" />
+                    ) : (
+                      <div className="h-[60px] w-10 flex-none rounded bg-surface-2" />
+                    )}
+                    <div className="min-w-0 flex-1 text-[13px] text-muted">
+                      {[p.release_date.slice(0, 4), p.runtime_minutes && `${p.runtime_minutes} min`, p.genre].filter(Boolean).join(' · ') || 'No details yet'}
+                      {p.wikipedia_url && <div className="truncate text-faint">Wikipedia linked</div>}
+                    </div>
+                    <button type="button" onClick={() => setEditing(i)} className="min-h-11 flex-none rounded-lg px-3 text-[13px] font-semibold text-ink">
+                      {p.tmdb_id || p.genre || p.release_date ? 'Edit details' : 'Add details'}
+                    </button>
+                  </div>
+                )}
+                {editing === i && (
+                  <>
+                    <Field label="Genre" value={p.genre} onChange={(v) => update(i, { genre: v })} placeholder="e.g. Crime/Thriller" />
+                    <div className="flex gap-2.5">
+                      <Field label="Runtime (min)" value={p.runtime_minutes} onChange={(v) => update(i, { runtime_minutes: v.replace(/\D/g, '') })} placeholder="124" inputMode="numeric" />
+                      <Field label="Release date" type="date" value={p.release_date} onChange={(v) => update(i, { release_date: v })} />
+                    </div>
+                    <Field label="Wikipedia link" value={p.wikipedia_url} onChange={(v) => update(i, { wikipedia_url: v })} placeholder="https://en.wikipedia.org/…" inputMode="url" />
+                    <button type="button" onClick={() => setEditing(null)} className="min-h-11 self-start text-[13px] font-semibold text-ink">Done</button>
+                  </>
+                )}
+                {!p.title.trim() && <p className="text-xs text-muted">Start typing and pick a match. Genre, runtime, release date and Wikipedia fill in for you.</p>}
               </div>
             )}
           </div>
@@ -114,12 +138,12 @@ export function PicksForm({ year, dates, initial, submitted, others }: {
       {msg && <p role="status" className={`rounded-xl px-4 py-3 text-sm ${msg.kind === 'ok' ? 'bg-[#1F3326] text-good' : 'bg-[#2A1212] text-[#FFB4A8]'}`}>{msg.text}</p>}
 
       {submitted ? (
-        <button disabled={pending} onClick={() => run(async () => { await unsubmitPicks(year); router.refresh() })} className="min-h-[52px] rounded-2xl border border-[#3A3A45] font-semibold">
+        <button disabled={pending} onClick={() => run(async () => { await unsubmitPicks(year); router.refresh() })} className="min-h-[52px] rounded-2xl border border-[#3A3835] font-semibold">
           {pending ? 'One sec…' : 'Unsubmit to make changes'}
         </button>
       ) : (
         <div className="flex gap-2.5">
-          <button disabled={pending} onClick={() => run(async () => { await savePicks(year, payload()); setMsg({ kind: 'ok', text: 'Draft saved.' }) })} className="min-h-[52px] flex-1 rounded-2xl border border-[#3A3A45] font-semibold">
+          <button disabled={pending} onClick={() => run(async () => { await savePicks(year, payload()); setMsg({ kind: 'ok', text: 'Draft saved.' }) })} className="min-h-[52px] flex-1 rounded-2xl border border-[#3A3835] font-semibold">
             Save draft
           </button>
           <button
@@ -143,7 +167,7 @@ function Field({ label, value, onChange, placeholder, type = 'text', inputMode }
   return (
     <label className="flex flex-1 flex-col gap-1.5 text-xs font-semibold text-muted">
       {label}
-      <input type={type} value={value} inputMode={inputMode} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} className="min-h-11 rounded-xl border border-[#2E2E38] bg-[#0F0F13] px-3 text-[15px] font-normal text-ink placeholder:text-[#6E6A78]" />
+      <input type={type} value={value} inputMode={inputMode} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} className="min-h-11 rounded-xl border border-[#3A3835] bg-[#171614] px-3 text-[15px] font-normal text-ink placeholder:text-[#6E6A78]" />
     </label>
   )
 }
@@ -193,11 +217,11 @@ function TitleField({ value, onType, onPick }: { value: string; onType: (v: stri
         role="combobox"
         aria-expanded={show && hits.length > 0}
         aria-controls="pick-suggestions"
-        className="min-h-11 rounded-xl border border-[#2E2E38] bg-[#0F0F13] px-3 text-[15px] text-ink placeholder:text-[#6E6A78]"
+        className="min-h-11 rounded-xl border border-[#3A3835] bg-[#171614] px-3 text-[15px] text-ink placeholder:text-[#6E6A78]"
       />
       {err && <p role="alert" className="rounded-xl bg-[#2A1212] px-3 py-2.5 text-[13px] text-[#FFB4A8]">{err} You can still type the details in by hand.</p>}
       {show && (hits.length > 0 || loading) && (
-        <ul id="pick-suggestions" role="listbox" className="overflow-hidden rounded-xl border border-[#2E2E38] bg-[#0F0F13]">
+        <ul id="pick-suggestions" role="listbox" className="overflow-hidden rounded-xl border border-[#3A3835] bg-[#171614]">
           {loading && hits.length === 0 && <li className="px-3 py-3 text-sm text-muted">Searching…</li>}
           {hits.map((h) => (
             <li key={h.id} role="option" aria-selected={false}>
@@ -205,7 +229,7 @@ function TitleField({ value, onType, onPick }: { value: string; onType: (v: stri
                 type="button"
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => { setShow(false); onPick(h) }}
-                className="flex min-h-[52px] w-full items-center gap-3 border-b border-[#1F1F26] px-3 py-1.5 text-left"
+                className="flex min-h-[52px] w-full items-center gap-3 border-b border-line px-3 py-1.5 text-left"
               >
                 {h.poster_path ? (
                   // eslint-disable-next-line @next/next/no-img-element

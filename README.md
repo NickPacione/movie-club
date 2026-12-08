@@ -55,6 +55,14 @@ Once you have a domain you can switch to a provider like Resend or Brevo by chan
 
 ---
 
+## Forgotten passwords
+- **A founder forgot theirs:** Admin → Passwords → choose them and set a new one.
+- **The admin forgot theirs:** in Supabase's SQL Editor, run
+  ```sql
+  update auth.users set encrypted_password = crypt('a-new-password', gen_salt('bf')) where email = 'you@example.com';
+  ```
+  Then sign in and change it on your account page. A password manager (iCloud Keychain, Google, 1Password) saves you from this.
+
 ## Local development
 ```bash
 cp .env.example .env.local   # fill it in

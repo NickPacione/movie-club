@@ -1,17 +1,22 @@
 'use client'
 
 import { useOptimistic, useTransition } from 'react'
-import { markWatched } from '@/app/actions'
+import { markWatched, unmarkWatched } from '@/app/actions'
 
+/** Toggles "watched" for the current movie. Flips instantly; the save happens in the background. */
 export function WatchButton({ movieId, watched }: { movieId: string; watched: boolean }) {
   const [, start] = useTransition()
-  // Show "Watched" the moment it's tapped; the save happens in the background
   const [shown, setShown] = useOptimistic(watched)
   return (
     <button
       type="button"
-      disabled={shown}
-      onClick={() => start(async () => { setShown(true); await markWatched(movieId) })}
+      aria-pressed={shown}
+      onClick={() =>
+        start(async () => {
+          setShown(!shown)
+          await (shown ? unmarkWatched(movieId) : markWatched(movieId))
+        })
+      }
       className={`flex min-h-12 flex-1 items-center justify-center gap-2 rounded-2xl border text-[15px] font-semibold transition-colors ${
         shown ? 'border-[#4A6B55] bg-[#1F2B23]' : 'border-[#3A3835] bg-transparent'
       }`}

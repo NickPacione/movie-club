@@ -16,7 +16,7 @@ export default async function Me() {
       <form action={updateName} className="flex flex-col gap-2">
         <label htmlFor="name" className="text-sm font-semibold text-muted">Display name</label>
         <div className="flex gap-2">
-          <input id="name" name="name" defaultValue={m.display_name} maxLength={40} className="min-h-12 flex-1 rounded-xl border border-[#2E2E38] bg-surface px-3.5" />
+          <input id="name" name="name" defaultValue={m.display_name} maxLength={40} className="min-h-12 flex-1 rounded-xl border border-[#3A3835] bg-surface px-3.5" />
           <button className="min-h-12 rounded-xl bg-surface-2 px-4 font-semibold">Save</button>
         </div>
       </form>
@@ -33,7 +33,7 @@ export default async function Me() {
       {m.is_admin && <Link href="/admin" className="flex min-h-12 items-center justify-between rounded-2xl bg-surface px-4 font-semibold">Admin <span className="text-accent">→</span></Link>}
 
       <form action={signOut}>
-        <button className="min-h-12 w-full rounded-2xl border border-[#3A3A45] font-semibold">Sign out</button>
+        <button className="min-h-12 w-full rounded-2xl border border-[#3A3835] font-semibold">Sign out</button>
       </form>
     </div>
   )

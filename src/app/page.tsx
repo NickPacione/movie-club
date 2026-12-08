@@ -9,6 +9,8 @@ import { movieStyle, posterUrl, tileColor } from '@/lib/poster'
 import { WatchButton } from '@/components/watch-button'
 import { RevealOverlay } from '@/components/reveal-overlay'
 import { revealDataFor } from '@/lib/reveal-data'
+import { timeline } from '@/lib/timeline'
+import { YearStrip } from '@/components/year-strip'
 
 export const dynamic = 'force-dynamic'
 
@@ -57,9 +59,12 @@ export default async function Home() {
       )}
 
       <div className="grid gap-6 md:grid-cols-[1.1fr_1fr] md:items-start">
-        {current ? <NowShowing movie={current} club={club} memberId={member.id} now={now} pickerName={name(current.picked_by)} /> : (
-          <div className="rounded-3xl bg-surface p-6 text-muted">Nothing is scheduled right now. The next slate is on its way.</div>
-        )}
+        <div className="flex flex-col gap-4">
+          {current ? <NowShowing movie={current} club={club} memberId={member.id} now={now} pickerName={name(current.picked_by)} /> : (
+            <div className="rounded-3xl bg-surface p-6 text-muted">Nothing is scheduled right now. The next slate is on its way.</div>
+          )}
+          {current && <YearStrip year={current.slate_year} items={timeline(club, current.slate_year, member.id, now)} />}
+        </div>
 
         <div className="flex flex-col gap-6">
           {current && <FounderStatus club={club} movie={current} />}
@@ -209,16 +214,19 @@ function PublicHome({ club, current, now, pickerName }: { club: Awaited<ReturnTy
     .sort((a, b) => b.m.starts_on.localeCompare(a.m.starts_on))
   return (
     <div className="grid gap-6 md:grid-cols-[1.1fr_1fr] md:items-start">
-      {current ? (
-        <NowShowing movie={current} club={club} memberId={null} now={now} pickerName={pickerName} />
-      ) : (
-        <div className="rounded-3xl bg-surface p-6 text-muted">Nothing is showing right now.</div>
-      )}
+      <div className="flex flex-col gap-4">
+        {current ? (
+          <NowShowing movie={current} club={club} memberId={null} now={now} pickerName={pickerName} />
+        ) : (
+          <div className="rounded-3xl bg-surface p-6 text-muted">Nothing is showing right now.</div>
+        )}
+        {current && <YearStrip year={current.slate_year} items={timeline(club, current.slate_year, null, now)} href={false} />}
+      </div>
       <section className="flex flex-col">
         <h2 className="label mb-2">Past ratings</h2>
         <ol className="flex flex-col">
           {past.map(({ m, avg }) => (
-            <li key={m.id} className="flex items-center gap-3 border-b border-[#1F1F26] py-2.5">
+            <li key={m.id} className="flex items-center gap-3 border-b border-line py-2.5">
               <Poster title={m.title} path={m.poster_path} size="w185" className="h-14 w-10 flex-none rounded-md" textClass="text-[0px]" />
               <div className="min-w-0 flex-1">
                 <div className="truncate text-[15px] font-semibold">{m.title}</div>

@@ -117,9 +117,9 @@ export function ScoreFlow(p: Props) {
             </div>
             <div className="text-center font-display tracking-tight text-[128px] font-extrabold leading-[0.85] text-accent" aria-live="polite">{fmtCat(vals[cat.key])}</div>
             <div className="flex items-center gap-3">
-              <button onClick={() => set(cat.key, vals[cat.key] - 0.5)} aria-label="Minus half a point" className="h-12 w-12 flex-none rounded-full border border-[#3A3A45] text-2xl">−</button>
+              <button onClick={() => set(cat.key, vals[cat.key] - 0.5)} aria-label="Minus half a point" className="h-12 w-12 flex-none rounded-full border border-[#3A3835] text-2xl">−</button>
               <input className="big" type="range" min={0} max={10} step={0.5} value={vals[cat.key]} aria-label={`${cat.label} score`} onChange={(e) => set(cat.key, Number(e.target.value))} />
-              <button onClick={() => set(cat.key, vals[cat.key] + 0.5)} aria-label="Plus half a point" className="h-12 w-12 flex-none rounded-full border border-[#3A3A45] text-2xl">+</button>
+              <button onClick={() => set(cat.key, vals[cat.key] + 0.5)} aria-label="Plus half a point" className="h-12 w-12 flex-none rounded-full border border-[#3A3835] text-2xl">+</button>
             </div>
             <div className="flex justify-between px-[60px] text-xs text-faint" aria-hidden="true"><span>0</span><span>5</span><span>10</span></div>
           </div>
@@ -134,7 +134,7 @@ export function ScoreFlow(p: Props) {
             <div className="label">Optional</div>
             <h2 className="font-display tracking-tight text-[38px] font-extrabold leading-[1.02]">Anything to add?</h2>
             <label htmlFor="writeup-step" className="text-[15px] text-soft">A short write-up for the club. Shown after the reveal.</label>
-            <textarea id="writeup-step" maxLength={WRITEUP_MAX} value={writeup} onChange={(e) => setWriteup(e.target.value)} placeholder="What stuck with you?" className="min-h-[180px] resize-none rounded-2xl border border-[#2E2E38] bg-surface p-3.5 text-base leading-relaxed" />
+            <textarea id="writeup-step" maxLength={WRITEUP_MAX} value={writeup} onChange={(e) => setWriteup(e.target.value)} placeholder="What stuck with you?" className="min-h-[180px] resize-none rounded-2xl border border-[#3A3835] bg-surface p-3.5 text-base leading-relaxed" />
             <div className="text-right text-xs text-muted">{writeup.length} / {WRITEUP_MAX}</div>
           </div>
           <button onClick={showResult} className={primary}>{writeup.trim() ? 'See my score' : 'Skip · see my score'}</button>
@@ -154,7 +154,7 @@ export function ScoreFlow(p: Props) {
           <div className="flex w-full flex-col gap-2.5 transition-opacity duration-500" style={{ opacity: counted ? 1 : 0 }}>
             {errorBox}
             <button onClick={lock} disabled={pending || !counted} className={primary}>{pending ? 'Locking in…' : 'Lock in scores'}</button>
-            <button onClick={() => setScreen('review')} disabled={!counted} className="min-h-[52px] w-full rounded-2xl border border-[#3A3A45] font-semibold">Review scores</button>
+            <button onClick={() => setScreen('review')} disabled={!counted} className="min-h-[52px] w-full rounded-2xl border border-[#3A3835] font-semibold">Review scores</button>
           </div>
         </div>
       )}
@@ -180,7 +180,7 @@ export function ScoreFlow(p: Props) {
           ))}
           <div className="mt-1 flex flex-col gap-1.5">
             <label htmlFor="writeup" className="text-[15px] font-semibold">Write-up <span className="font-normal text-muted">(optional)</span></label>
-            <textarea id="writeup" maxLength={WRITEUP_MAX} value={writeup} onChange={(e) => setWriteup(e.target.value)} placeholder="What stuck with you?" className="min-h-[104px] resize-none rounded-2xl border border-[#2E2E38] bg-surface px-3.5 py-3 text-[15px] leading-relaxed" />
+            <textarea id="writeup" maxLength={WRITEUP_MAX} value={writeup} onChange={(e) => setWriteup(e.target.value)} placeholder="What stuck with you?" className="min-h-[104px] resize-none rounded-2xl border border-[#3A3835] bg-surface px-3.5 py-3 text-[15px] leading-relaxed" />
             <div className="text-right text-xs text-muted">{writeup.length} / {WRITEUP_MAX}</div>
           </div>
           {errorBox}
@@ -201,7 +201,7 @@ export function ScoreFlow(p: Props) {
                 ? `Waiting on ${p.waitingOn.join(' and ')}. When they're in, everyone gets an email and the reveal plays on your next visit.`
                 : "That's everyone. Head home for the reveal."}
           </p>
-          {!p.late && p.waitingOn.length > 0 && <button onClick={() => setScreen('review')} className="min-h-12 rounded-2xl border border-[#3A3A45] px-6 font-semibold">Edit until the reveal</button>}
+          {!p.late && p.waitingOn.length > 0 && <button onClick={() => setScreen('review')} className="min-h-12 rounded-2xl border border-[#3A3835] px-6 font-semibold">Edit until the reveal</button>}
           <Link href="/" className={p.waitingOn.length || p.late ? 'flex min-h-11 items-center text-sm font-semibold text-accent' : 'flex min-h-12 items-center rounded-2xl bg-ink px-6 font-bold text-bg'}>{p.waitingOn.length || p.late ? 'Back to home' : 'See the reveal'}</Link>
         </div>
       )}

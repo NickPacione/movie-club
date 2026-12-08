@@ -8,12 +8,13 @@ import { fmtShort } from '@/lib/dates'
 import { backfillPosters, createInvite, toggleInvite, updateMovie } from '@/app/actions'
 import { FRIENDS_ENABLED } from '@/lib/config'
 import { searchMovies } from '@/lib/tmdb'
+import { ResetPasswordForm } from '@/components/reset-password-form'
 
 export const dynamic = 'force-dynamic'
 export const metadata: Metadata = { title: 'Admin' }
 
 const norm = (t: string) => t.toLowerCase().replace(/^the\s+/, '').replace(/[^a-z0-9]/g, '')
-const input = 'min-h-11 rounded-xl border border-[#2E2E38] bg-[#0F0F13] px-3 text-[15px] text-ink'
+const input = 'min-h-11 rounded-xl border border-[#3A3835] bg-[#171614] px-3 text-[15px] text-ink'
 
 export default async function Admin({ searchParams }: PageProps<'/admin'>) {
   const me = await requireMember('/admin')
@@ -106,11 +107,16 @@ export default async function Admin({ searchParams }: PageProps<'/admin'>) {
               <div className="text-xs text-muted">{iv.uses} of {iv.max_uses} used{iv.active ? '' : ' · off'}</div>
             </div>
             <form action={toggleInvite.bind(null, iv.code, !iv.active)}>
-              <button className="min-h-11 rounded-xl border border-[#3A3A45] px-3.5 text-sm font-semibold">{iv.active ? 'Turn off' : 'Turn on'}</button>
+              <button className="min-h-11 rounded-xl border border-[#3A3835] px-3.5 text-sm font-semibold">{iv.active ? 'Turn off' : 'Turn on'}</button>
             </form>
           </div>
         ))}
       </section>}
+
+      <section className="flex flex-col gap-3">
+        <h2 className="label">Passwords</h2>
+        <ResetPasswordForm members={club.founders.map((f) => ({ id: f.id, name: f.display_name }))} />
+      </section>
 
       <section className="flex flex-col gap-3">
         <h2 className="label">Posters</h2>

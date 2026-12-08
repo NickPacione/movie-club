@@ -57,7 +57,7 @@ export default async function History({ searchParams }: PageProps<'/history'>) {
       <ol className="flex flex-col">
         {rows.map(({ m, r, score }, i) => (
           <li key={m.id}>
-            <Link href={`/movies/${m.id}`} className="flex min-h-11 items-center gap-3 border-b border-[#1F1F26] py-2.5">
+            <Link href={`/movies/${m.id}`} className="flex min-h-11 items-center gap-3 border-b border-line py-2.5">
               <div className={`w-6 text-sm font-bold ${i < 3 ? 'text-accent' : 'text-muted'}`}>{i + 1}</div>
               <Poster title={m.title} path={m.poster_path} size="w185" className="h-14 w-10 flex-none rounded-md" textClass="text-[0px]" />
               <div className="min-w-0 flex-1">
@@ -86,7 +86,7 @@ export default async function History({ searchParams }: PageProps<'/history'>) {
                   <div className="text-xs text-muted">Window closes {fmtDate(m.ends_on, { month: 'short', day: 'numeric' })}</div>
                 </div>
                 <div className="flex gap-1" aria-label={`${n} of ${club.founders.length} founders scored`}>
-                  {club.founders.map((f, i) => <div key={f.id} className={`h-2 w-2 rounded-full ${i < n ? 'bg-accent' : 'bg-[#3A3A45]'}`} />)}
+                  {club.founders.map((f, i) => <div key={f.id} className={`h-2 w-2 rounded-full ${i < n ? 'bg-accent' : 'bg-[#3A3835]'}`} />)}
                 </div>
               </Link>
             )

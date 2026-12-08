@@ -130,6 +130,14 @@ export async function markWatched(movieId: string) {
   revalidatePath('/')
 }
 
+/** Undo "watched". Only possible before you've locked in a score. */
+export async function unmarkWatched(movieId: string) {
+  const m = await mustMember()
+  await db().from('scores').delete().eq('movie_id', movieId).eq('member_id', m.id).is('submitted_at', null)
+  updateTag(CLUB_TAG)
+  revalidatePath('/')
+}
+
 export async function saveScore(movieId: string, values: CategoryValues, writeup: string) {
   const m = await mustMember()
   const movie = await movieOrThrow(movieId)
@@ -270,6 +278,24 @@ export async function lookupDetails(tmdbId: number) {
 }
 
 // ── Admin ──────────────────────────────────────────────────────────────────
+
+/** Admin sets a new password for a founder who forgot theirs. */
+export async function resetMemberPassword(_: { ok?: string; error?: string }, form: FormData): Promise<{ ok?: string; error?: string }> {
+  await mustAdmin()
+  const memberId = String(form.get('member_id') || '')
+  const password = String(form.get('password') || '')
+  if (password.length < 8) return { error: 'Use at least 8 characters.' }
+  const { data: member } = await db().from('members').select('email,display_name,auth_user_id').eq('id', memberId).single()
+  if (!member?.email) return { error: 'That member has no email.' }
+  let userId = member.auth_user_id as string | null
+  if (!userId) {
+    const { data } = await db().auth.admin.listUsers({ page: 1, perPage: 1000 })
+    userId = data?.users.find((u) => u.email?.toLowerCase() === member.email)?.id ?? null
+  }
+  if (!userId) return { error: `No login exists for ${member.email}. Create it in Supabase → Authentication → Users.` }
+  const { error } = await db().auth.admin.updateUserById(userId, { password })
+  return error ? { error: error.message } : { ok: `New password set for ${member.display_name}.` }
+}
 
 export async function createInvite(form: FormData) {
   const m = await mustAdmin()

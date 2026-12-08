@@ -80,7 +80,7 @@ export function RevealOverlay({ data, onClose, markSeen = true }: { data: Reveal
         )}
         <div className="flex-1" />
         <div className="flex w-full gap-2.5 transition-opacity duration-500" style={{ opacity: done ? 1 : 0 }}>
-          <button onClick={start} className="min-h-12 flex-1 rounded-2xl border border-[#3A3A45] font-semibold">Replay</button>
+          <button onClick={start} className="min-h-12 flex-1 rounded-2xl border border-[#3A3835] font-semibold">Replay</button>
           <Link href={`/movies/${data.movieId}`} onClick={close} className="flex min-h-12 flex-1 items-center justify-center rounded-2xl bg-ink font-bold text-bg">
             See breakdown
           </Link>
