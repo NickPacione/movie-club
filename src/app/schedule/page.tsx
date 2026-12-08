@@ -5,6 +5,7 @@ import { requireMember } from '@/lib/session'
 import { db } from '@/lib/supabase'
 import { today, withinDays } from '@/lib/dates'
 import { SlateList } from '@/components/slate-list'
+import { BackToTop } from '@/components/back-to-top'
 import { timeline } from '@/lib/timeline'
 
 export const dynamic = 'force-dynamic'
@@ -57,6 +58,7 @@ export default async function Schedule({ searchParams }: PageProps<'/schedule'>)
       )}
 
       <SlateList key={year} year={year} items={items} intro={intro} />
+      <BackToTop />
     </div>
   )
 }
