@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation'
 import type { Metadata } from 'next'
 import { loadClub, latestSlateYear } from '@/lib/data'
 import { requireMember } from '@/lib/session'
-import { db } from '@/lib/supabase'
+import { authClient, db } from '@/lib/supabase'
 import { fmtShort } from '@/lib/dates'
 import { backfillPosters, createInvite, toggleInvite, updateMovie } from '@/app/actions'
 import { FRIENDS_ENABLED } from '@/lib/config'
@@ -30,6 +30,7 @@ export default async function Admin({ searchParams }: PageProps<'/admin'>) {
 
   // How long one round trip from the server to the database takes (should be well under 50 ms)
   const dbMs = await timeDbRoundTrip()
+  const auth = await timeAuthCheck()
 
   // System check: is every service reachable with the keys in Vercel?
   let tmdb: { ok: boolean; note: string }
@@ -42,6 +43,13 @@ export default async function Admin({ searchParams }: PageProps<'/admin'>) {
   const checks = [
     { name: 'Database (Supabase)', ok: club.movies.length > 0, note: `${club.movies.length} movies, ${club.scores.length} scores, ${club.members.length} members` },
     { name: 'Server ↔ database distance', ok: dbMs < 80, note: `${dbMs} ms per round trip. ${dbMs < 80 ? 'Good.' : 'High: the Vercel region and Supabase region are probably far apart.'} Vercel region: ${process.env.VERCEL_REGION ?? 'unknown'}` },
+    {
+      name: 'Sign-in check',
+      ok: auth.local,
+      note: auth.local
+        ? `Checked on the server without calling Supabase (${auth.ms} ms). Good.`
+        : `Calls Supabase's login server on every page (${auth.ms} ms), because the project still uses the legacy "${auth.alg}" signing key. Fix: Supabase → Project Settings → JWT Keys → migrate to the new signing keys, then rotate.`,
+    },
     { name: 'Founder logins linked', ok: club.founders.every((f) => f.email && !f.email.endsWith('@example.com')), note: club.founders.map((f) => `${f.display_name}: ${f.email}`).join(' · ') },
     { name: 'Movie search (TMDB)', ok: tmdb.ok, note: tmdb.note },
     { name: 'Nightly reveal job', ok: !!process.env.CRON_SECRET, note: process.env.CRON_SECRET ? 'CRON_SECRET is set' : 'CRON_SECRET is missing in Vercel' },
@@ -166,4 +174,20 @@ async function timeDbRoundTrip() {
   const t0 = performance.now()
   await db().from('slates').select('slate_year').limit(1)
   return Math.round(performance.now() - t0)
+}
+
+/** Times the per-request sign-in check and reports whether the session token can be verified locally. */
+async function timeAuthCheck() {
+  const supabase = await authClient()
+  const { data } = await supabase.auth.getSession()
+  let alg = 'unknown'
+  try {
+    const header = data.session?.access_token.split('.')[0]
+    if (header) alg = JSON.parse(Buffer.from(header, 'base64url').toString()).alg ?? 'unknown'
+  } catch {}
+  const t0 = performance.now()
+  await supabase.auth.getClaims()
+  const ms = Math.round(performance.now() - t0)
+  // HS256 tokens can't be checked locally, so getClaims falls back to asking Supabase every time
+  return { ms, alg, local: alg !== 'HS256' && alg !== 'unknown' }
 }
