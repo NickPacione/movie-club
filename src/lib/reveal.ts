@@ -5,8 +5,10 @@ import { CLUB_TAG } from './data'
 
 const refreshClub = () => revalidateTag(CLUB_TAG, { expire: 0 })
 import { emailScoreReady, emailSlateReady } from './email'
-import { founderSlots, today } from './dates'
+import { fmtDate, founderSlots, today } from './dates'
 import { posterAccent } from './tmdb'
+import { firstTime, pushToClub } from './push'
+import { firstName } from './names'
 
 /** Reveals a movie once (the update only succeeds while revealed_at is still empty) and emails the founders. */
 async function reveal(movieId: string, reason: 'all_founders' | 'window_closed') {
@@ -19,12 +21,32 @@ async function reveal(movieId: string, reason: 'all_founders' | 'window_closed')
   const movie = data?.[0]
   if (!movie) return false
   refreshClub()
+  await pushToClub({ title: 'The verdict is in', body: `The score for ${movie.title} is ready. Tap to see the reveal.`, url: '/', tag: `reveal-${movie.id}` })
   try {
     await emailScoreReady(movie.title, movie.id, reason)
   } catch (e) {
     console.error('[reveal] email failed', e)
   }
   return true
+}
+
+/** Daily job: announce any movie whose window starts today (once). */
+export async function announceWindowStarts() {
+  const { data } = await db().from('movies').select('id,title,ends_on,picked_by').eq('starts_on', today())
+  let n = 0
+  for (const m of data ?? []) {
+    if (!(await firstTime(`window:${m.id}`))) continue
+    const { data: who } = m.picked_by ? await db().from('members').select('display_name').eq('id', m.picked_by).maybeSingle() : { data: null }
+    const picker = firstName(who?.display_name)
+    await pushToClub({
+      title: `Now showing: ${m.title}`,
+      body: `${picker ? `${picker}'s pick. ` : ''}You have until ${fmtDate(m.ends_on, { month: 'short', day: 'numeric' })} to watch and score it.`,
+      url: `/movies/${m.id}`,
+      tag: `window-${m.id}`,
+    })
+    n++
+  }
+  return n
 }
 
 /** Called after every score submission: reveals as soon as all founders are in. */

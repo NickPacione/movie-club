@@ -3,6 +3,7 @@ import type { Metadata } from 'next'
 import { requireMember } from '@/lib/session'
 import { signOut, updateName } from '@/app/actions'
 import { PasswordForm } from '@/components/password-form'
+import { PushToggle } from '@/components/push-toggle'
 
 export const metadata: Metadata = { title: 'Account' }
 
@@ -20,6 +21,8 @@ export default async function Me() {
           <button className="min-h-12 rounded-xl bg-surface-2 px-4 font-semibold">Save</button>
         </div>
       </form>
+
+      <PushToggle />
 
       <PasswordForm />
 

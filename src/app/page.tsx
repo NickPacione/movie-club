@@ -8,6 +8,7 @@ import { Poster } from '@/components/poster'
 import { movieStyle, posterUrl, tileColor } from '@/lib/poster'
 import { WatchButton } from '@/components/watch-button'
 import { RevealOverlay } from '@/components/reveal-overlay'
+import { PushPrompt } from '@/components/push-toggle'
 import { revealDataFor } from '@/lib/reveal-data'
 import { firstName } from '@/lib/names'
 
@@ -46,6 +47,8 @@ export default async function Home() {
   return (
     <div className="flex flex-col gap-6">
       {pendingReveal && <RevealOverlay data={pendingReveal} />}
+
+      <PushPrompt />
 
       {slateBanner && (
         <Link href="/schedule" className="flex items-center justify-between rounded-2xl border border-line bg-surface px-5 py-4">

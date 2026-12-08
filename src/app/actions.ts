@@ -11,6 +11,8 @@ import { today } from '@/lib/dates'
 import { movieDetails, posterAccent, searchMovies } from '@/lib/tmdb'
 import { FRIENDS_ENABLED } from '@/lib/config'
 import { siteUrl } from '@/lib/email'
+import { pushKeys, pushToClub } from '@/lib/push'
+import { firstName } from '@/lib/names'
 
 async function mustMember() {
   const m = await getMember()
@@ -116,18 +118,28 @@ export async function updateName(form: FormData) {
 // ── Watching & scoring ─────────────────────────────────────────────────────
 
 async function movieOrThrow(movieId: string) {
-  const { data } = await db().from('movies').select('id,starts_on,revealed_at').eq('id', movieId).single()
+  const { data } = await db().from('movies').select('id,title,starts_on,ends_on,revealed_at').eq('id', movieId).single()
   if (!data) throw new Error('Movie not found')
   if (data.starts_on > today()) throw new Error("This movie hasn't started yet")
   return data
 }
 
+/** Notifications only go out for activity inside a movie's viewing window, never for catch-up on old ones. */
+const inWindow = (movie: { starts_on: string; ends_on: string; revealed_at: string | null }) =>
+  !movie.revealed_at && movie.starts_on <= today() && movie.ends_on >= today()
+
 export async function markWatched(movieId: string) {
   const m = await mustMember()
-  await movieOrThrow(movieId)
-  await db().from('scores').upsert({ movie_id: movieId, member_id: m.id, watched_at: new Date().toISOString() }, { onConflict: 'movie_id,member_id', ignoreDuplicates: true })
+  const movie = await movieOrThrow(movieId)
+  const { data: inserted } = await db()
+    .from('scores')
+    .upsert({ movie_id: movieId, member_id: m.id, watched_at: new Date().toISOString() }, { onConflict: 'movie_id,member_id', ignoreDuplicates: true })
+    .select('movie_id')
   updateTag(CLUB_TAG)
   revalidatePath('/')
+  if (inserted?.length && inWindow(movie)) {
+    await pushToClub({ title: `${firstName(m.display_name)} watched it`, body: `${firstName(m.display_name)} has watched ${movie.title}.`, url: `/movies/${movieId}`, tag: `watched-${movieId}-${m.id}` }, m.id)
+  }
 }
 
 /** Undo "watched". Only possible before you've locked in a score. */
@@ -160,7 +172,21 @@ export async function saveScore(movieId: string, values: CategoryValues, writeup
   const { error } = await db().from('scores').upsert(row, { onConflict: 'movie_id,member_id' })
   if (error) throw new Error(error.message)
 
-  if (m.role === 'founder' && !revealed) await revealIfAllFoundersIn(movieId)
+  const firstSubmission = !existing?.submitted_at
+  const revealedNow = m.role === 'founder' && !revealed ? await revealIfAllFoundersIn(movieId) : false
+  // A new score inside the window: tell the others (never the score itself). The reveal sends its own notification.
+  if (firstSubmission && !revealedNow && inWindow(movie)) {
+    const [{ data: founders }, { data: rows }] = await Promise.all([
+      db().from('members').select('id').eq('role', 'founder'),
+      db().from('scores').select('member_id').eq('movie_id', movieId).not('submitted_at', 'is', null),
+    ])
+    const ids = new Set((founders ?? []).map((f) => f.id))
+    const inCount = (rows ?? []).filter((r) => ids.has(r.member_id)).length
+    await pushToClub(
+      { title: `${firstName(m.display_name)} locked in a score`, body: `${movie.title}: ${inCount} of ${ids.size} founders are in.`, url: `/movies/${movieId}`, tag: `scored-${movieId}` },
+      m.id,
+    )
+  }
   updateTag(CLUB_TAG)
   revalidatePath('/', 'layout')
 }
@@ -175,6 +201,43 @@ export async function markSlateSeen(year: number) {
   const m = await getMember()
   if (!m) return
   await db().from('slate_views').upsert({ member_id: m.id, slate_year: year }, { onConflict: 'member_id,slate_year', ignoreDuplicates: true })
+}
+
+// ── Push notifications ─────────────────────────────────────────────────────
+
+export async function getPushPublicKey() {
+  await mustMember()
+  return (await pushKeys()).publicKey
+}
+
+export async function savePushSubscription(sub: { endpoint: string; keys: { p256dh: string; auth: string } }, userAgent: string) {
+  const m = await mustMember()
+  if (!sub?.endpoint?.startsWith('https://') || !sub.keys?.p256dh || !sub.keys?.auth) throw new Error('Invalid subscription')
+  await db().from('push_subscriptions').upsert(
+    { endpoint: sub.endpoint, member_id: m.id, p256dh: sub.keys.p256dh, auth: sub.keys.auth, user_agent: userAgent.slice(0, 300) },
+    { onConflict: 'endpoint' },
+  )
+}
+
+export async function removePushSubscription(endpoint: string) {
+  const m = await mustMember()
+  await db().from('push_subscriptions').delete().eq('endpoint', endpoint).eq('member_id', m.id)
+}
+
+export async function sendTestPush() {
+  const m = await mustMember()
+  const { data: subs } = await db().from('push_subscriptions').select('endpoint').eq('member_id', m.id)
+  if (!subs?.length) throw new Error('Notifications are not turned on for this device yet.')
+  const { sendNotification } = await import('web-push')
+  const keys = await pushKeys()
+  const { data: full } = await db().from('push_subscriptions').select('endpoint,p256dh,auth').eq('member_id', m.id)
+  for (const s of full ?? []) {
+    await sendNotification(
+      { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
+      JSON.stringify({ title: 'Notifications are on', body: "You'll hear about watches, scores, new windows and reveals.", url: '/' }),
+      { vapidDetails: { subject: siteUrl().startsWith('https') ? siteUrl() : 'mailto:club@example.com', ...keys } },
+    ).catch(() => {})
+  }
 }
 
 // ── Picks ──────────────────────────────────────────────────────────────────

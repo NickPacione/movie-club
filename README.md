@@ -37,7 +37,7 @@ Once you have a domain you can switch to a provider like Resend or Brevo by chan
 
 ### 3. Supabase (database and login)
 1. Create a project at [supabase.com](https://supabase.com). Pick the region closest to Toronto (e.g. `us-east-1` or `ca-central-1`).
-2. **SQL Editor → New query**: run each file in `supabase/migrations/` in order (`0001_init.sql`, then `0002_accent_color.sql`).
+2. **SQL Editor → New query**: run each file in `supabase/migrations/` in order (`0001_init.sql`, `0002_accent_color.sql`, `0003_push.sql`).
 3. Open `supabase/seed.sql` and **replace the three example emails** near the top with your real ones, all lowercase. Paste the file into a new query and run it. This loads all 48 movies and every historical score.
 4. **Create the founders' logins** under **Authentication → Users → Add user → Create new user**: for each founder, use the same lowercase email as in `members`, choose a password, and tick **Auto Confirm User**. No emails are sent. Everyone can change their password later on their account page.
 5. **Turn off public sign-ups** under **Authentication → Sign In / Providers**: switch off **Allow new users to sign up**, but keep the Email provider enabled.
@@ -73,6 +73,6 @@ npm run dev
 ## Changing things later
 - **Club name:** set `NEXT_PUBLIC_CLUB_NAME` in Vercel and redeploy.
 - **Historical data:** edit `scripts/data/*.tsv`, then run `python3 scripts/build_seed.py` to regenerate `supabase/seed.sql` (for a fresh database). Negative category scores are clamped to 0.
-- **Push notifications:** not built yet. Planned for a later phase.
+- **Push notifications:** for anyone who adds the app to their home screen and turns them on (Account page, or the prompt on Home). Sent when someone marks a movie watched or locks in a score during its window (not for catch-up on past movies), when a new window starts (daily job, ~9am Toronto), and when a reveal is ready. The app makes its own push keys and stores them in `app_settings`.
 
 Movie data and images are provided by [TMDB](https://www.themoviedb.org). This product uses the TMDB API but is not endorsed or certified by TMDB.
