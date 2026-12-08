@@ -34,8 +34,18 @@ export function usePush() {
       if (!isStandalone()) return setStatus('browser')
       if (Notification.permission === 'denied') return setStatus('blocked')
       const reg = await registration()
-      const sub = await reg.pushManager.getSubscription()
-      setStatus(sub && Notification.permission === 'granted' ? 'on' : 'off')
+      let sub = await reg.pushManager.getSubscription()
+      if (Notification.permission === 'granted') {
+        // Already allowed on this phone: (re)connect silently, no tap needed
+        try {
+          sub ??= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: toKey(await getPushPublicKey()) })
+          await savePushSubscription(sub.toJSON() as { endpoint: string; keys: { p256dh: string; auth: string } }, navigator.userAgent)
+          return setStatus('on')
+        } catch {
+          return setStatus('off')
+        }
+      }
+      setStatus('off')
     })()
   }, [])
 
@@ -112,26 +122,33 @@ export function PushToggle() {
   )
 }
 
-/** A one-time nudge on Home for people who've installed the app but haven't turned notifications on. */
+/**
+ * Asks to turn notifications on the first time someone opens the home-screen app.
+ * Phones require a tap on "Allow", so this is as automatic as it can be. "Not now" hides it for a week.
+ */
 export function PushPrompt() {
   const { status, busy, enable } = usePush()
+  const WEEK = 7 * 24 * 60 * 60 * 1000
   // Read once on the client. Nothing renders until the push status loads, so this can't cause a hydration mismatch.
-  const [dismissed, setDismissed] = useState(() => {
+  const [snoozed, setSnoozed] = useState(() => {
     if (typeof window === 'undefined') return true
-    try { return localStorage.getItem('push-prompt-dismissed') === '1' } catch { return false }
+    try { return Date.now() - Number(localStorage.getItem('push-prompt-snoozed') || 0) < WEEK } catch { return false }
   })
-  if (status !== 'off' || dismissed) return null
-  const dismiss = () => { setDismissed(true); try { localStorage.setItem('push-prompt-dismissed', '1') } catch {} }
+  if (status !== 'off' || snoozed) return null
+  const later = () => { setSnoozed(true); try { localStorage.setItem('push-prompt-snoozed', String(Date.now())) } catch {} }
   return (
-    <section className="flex items-center gap-3 rounded-2xl bg-surface px-4 py-3">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true" className="flex-none text-soft">
-        <path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0" />
-      </svg>
-      <p className="min-w-0 flex-1 text-[13px] leading-snug text-soft">Get a heads-up when someone watches, scores, or a reveal is ready.</p>
-      <button onClick={enable} disabled={busy} className="min-h-10 flex-none rounded-full bg-ink px-3.5 text-[13px] font-semibold text-bg">Turn on</button>
-      <button onClick={dismiss} aria-label="Not now" className="flex h-10 w-8 flex-none items-center justify-center text-faint">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
-      </button>
-    </section>
+    <div role="dialog" aria-modal="true" aria-labelledby="push-title" className="fixed inset-0 z-50 flex items-end bg-black/60 md:items-center md:justify-center">
+      <div className="rise w-full rounded-t-3xl bg-surface px-6 pt-6 pb-[calc(24px+env(safe-area-inset-bottom))] md:max-w-sm md:rounded-3xl">
+        <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-surface-2">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+            <path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0" />
+          </svg>
+        </div>
+        <h2 id="push-title" className="font-display text-[26px] font-extrabold leading-tight tracking-tight">Stay in the loop</h2>
+        <p className="mt-2 text-[15px] leading-relaxed text-soft">Get a notification when someone watches or scores, when a new movie starts, and when a reveal is ready.</p>
+        <button onClick={enable} disabled={busy} className="mt-5 min-h-14 w-full rounded-2xl bg-ink text-[17px] font-bold text-bg">{busy ? 'One sec…' : 'Turn on notifications'}</button>
+        <button onClick={later} className="mt-1 min-h-12 w-full text-[15px] font-semibold text-muted">Not now</button>
+      </div>
+    </div>
   )
 }
