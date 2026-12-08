@@ -5,6 +5,7 @@ import { requireMember } from '@/lib/session'
 import { db } from '@/lib/supabase'
 import { dayNum, founderSlots, monthAbbr, today } from '@/lib/dates'
 import { PicksForm } from '@/components/picks-form'
+import { firstName } from '@/lib/names'
 
 export const dynamic = 'force-dynamic'
 export const metadata: Metadata = { title: 'Your picks' }
@@ -48,7 +49,7 @@ export default async function Picks() {
     .map((f) => {
       const done = submittedIds.has(f.id)
       const n = (counts ?? []).filter((c) => c.member_id === f.id && c.title.trim()).length
-      return { name: f.display_name, color: f.color ?? '#A09DA8', done, status: done ? 'Submitted' : n ? `${n} of 8` : 'Not started' }
+      return { name: firstName(f.display_name), color: f.color ?? '#A09DA8', done, status: done ? 'Submitted' : n ? `${n} of 8` : 'Not started' }
     })
 
   const dates = founderSlots(year, member.rotation_order ?? 1).map((d) => ({ mon: monthAbbr(d.starts), day: dayNum(d.starts) }))

@@ -6,6 +6,7 @@ import { FRIENDS_ENABLED } from '@/lib/config'
 import { average, fmtScore } from '@/lib/scoring'
 import { fmtDate, today, year } from '@/lib/dates'
 import { Poster } from '@/components/poster'
+import { firstName } from '@/lib/names'
 
 export const dynamic = 'force-dynamic'
 export const metadata: Metadata = { title: 'History' }
@@ -63,7 +64,7 @@ export default async function History({ searchParams }: PageProps<'/history'>) {
               <div className="min-w-0 flex-1">
                 <div className="truncate text-[15px] font-semibold">{m.title}</div>
                 <div className="text-xs text-muted">
-                  {year(m.release_date)} · {club.memberById.get(m.picked_by ?? '')?.display_name}&apos;s pick
+                  {year(m.release_date)} · {firstName(club.memberById.get(m.picked_by ?? '')?.display_name)}&apos;s pick
                   {view === 'founders' && r.founderSubmitted < club.founders.length ? ` · ${r.founderSubmitted} of ${club.founders.length} founders` : ''}
                   {view === 'public' ? ` · ${r.publicCount} raters` : ''}
                 </div>

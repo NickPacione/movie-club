@@ -90,7 +90,7 @@ export function PicksForm({ year, dates, initial, submitted, others }: {
                         poster_path: d.poster_path,
                       })
                     } catch {
-                      setMsg({ kind: 'err', text: "Couldn't load details from TMDB. You can fill them in by hand." })
+                      setMsg({ kind: 'err', text: "Couldn't load the movie's details. You can fill them in by hand." })
                     }
                   }}
                 />
@@ -244,7 +244,6 @@ function TitleField({ value, onType, onPick }: { value: string; onType: (v: stri
               </button>
             </li>
           ))}
-          <li className="px-3 py-1.5 text-[11px] text-faint">Suggestions from TMDB</li>
         </ul>
       )}
     </div>

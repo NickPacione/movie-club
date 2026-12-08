@@ -9,6 +9,7 @@ import { movieStyle, posterUrl, tileColor } from '@/lib/poster'
 import { WatchButton } from '@/components/watch-button'
 import { RevealOverlay } from '@/components/reveal-overlay'
 import { revealDataFor } from '@/lib/reveal-data'
+import { firstName } from '@/lib/names'
 
 export const dynamic = 'force-dynamic'
 
@@ -17,7 +18,7 @@ export default async function Home() {
   const now = today()
   const current = currentMovie(club, now)
   const next = nextMovie(club, now)
-  const name = (id: string | null) => (id ? club.memberById.get(id)?.display_name ?? '' : '')
+  const name = (id: string | null) => (id ? firstName(club.memberById.get(id)?.display_name) : '')
 
   // A reveal this person hasn't seen yet (only for movies revealed after they joined)
   let pendingReveal = null
@@ -82,7 +83,7 @@ export default async function Home() {
                       <div className="min-w-0 flex-1">
                         <div className="truncate text-[15px] font-semibold">{m.title}</div>
                         <div className="text-[13px] text-muted">
-                          {fmtShort(m.starts_on)} · <span style={{ color: club.memberById.get(m.picked_by ?? '')?.color ?? undefined }}>{name(m.picked_by).split(' ')[0]}</span>
+                          {fmtShort(m.starts_on)} · <span style={{ color: club.memberById.get(m.picked_by ?? '')?.color ?? undefined }}>{name(m.picked_by)}</span>
                           {m.runtime_minutes ? ` · ${m.runtime_minutes} min` : ''}
                         </div>
                       </div>
@@ -177,7 +178,7 @@ function FounderStatus({ club, movie }: { club: Awaited<ReturnType<typeof loadCl
       <div className="flex gap-2.5">
         {rows.map(({ f, status }) => (
           <div key={f.id} className="flex flex-1 flex-col items-center gap-1 rounded-xl bg-surface-2 p-2.5">
-            <div className="font-bold" style={{ color: f.color ?? undefined }}>{f.display_name}</div>
+            <div className="font-bold" style={{ color: f.color ?? undefined }}>{firstName(f.display_name)}</div>
             <div className={`text-xs ${status === 'Scored' ? 'font-semibold text-good' : 'text-muted'}`}>{status}</div>
           </div>
         ))}
@@ -237,7 +238,7 @@ function PublicHome({ club, current, now, pickerName }: { club: Awaited<ReturnTy
               <Poster title={m.title} path={m.poster_path} size="w185" className="h-14 w-10 flex-none rounded-md" textClass="text-[0px]" />
               <div className="min-w-0 flex-1">
                 <div className="truncate text-[15px] font-semibold">{m.title}</div>
-                <div className="text-xs text-muted">{fmtShort(m.starts_on)}, {year(m.starts_on)} · {club.memberById.get(m.picked_by ?? '')?.display_name}&apos;s pick</div>
+                <div className="text-xs text-muted">{fmtShort(m.starts_on)}, {year(m.starts_on)} · {firstName(club.memberById.get(m.picked_by ?? '')?.display_name)}&apos;s pick</div>
               </div>
               <div className="font-display tracking-tight text-[24px] font-extrabold">{fmtScore(avg)}</div>
             </li>

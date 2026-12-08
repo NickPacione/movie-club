@@ -3,6 +3,7 @@ import { resultsFor, type Club } from './data'
 import { daysBetween, dayNum, fmtDate, monthAbbr, today } from './dates'
 import { fmtScore } from './scoring'
 import { movieAccent } from './poster'
+import { firstName } from '@/lib/names'
 
 export type TimelineItem = {
   id: string
@@ -49,7 +50,7 @@ export function timeline(club: Club, year: number, memberId: string | null, on =
       month: monthAbbr(m.starts_on),
       monthName: fmtDate(m.starts_on, { month: 'long' }),
       day: dayNum(m.starts_on),
-      picker: picker?.display_name.split(' ')[0] ?? '',
+      picker: firstName(picker?.display_name),
       pickerColor: picker?.color ?? '#9A958C',
       accent: movieAccent(m),
       state,

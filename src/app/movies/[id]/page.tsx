@@ -9,6 +9,7 @@ import { fmtScore } from '@/lib/scoring'
 import { movieStyle, posterUrl, tileColor } from '@/lib/poster'
 import { rankings, revealDataFor } from '@/lib/reveal-data'
 import { ReplayReveal } from '@/components/replay-reveal'
+import { firstName } from '@/lib/names'
 
 export const dynamic = 'force-dynamic'
 
@@ -46,7 +47,7 @@ export default async function MoviePage({ params }: PageProps<'/movies/[id]'>) {
         {poster && <img src={poster} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover opacity-50" />}
         <div className="absolute inset-0 bg-gradient-to-t from-bg via-bg/30 to-transparent" />
         <div className="relative text-xs font-semibold tracking-wider text-soft">
-          {picker ? `${picker.display_name}'s pick · ` : ''}{fmtDate(movie.starts_on)}
+          {picker ? `${firstName(picker.display_name)}'s pick · ` : ''}{fmtDate(movie.starts_on)}
         </div>
         <h1 className="relative font-display tracking-tight text-[38px] font-extrabold leading-[1.02]">{movie.title}</h1>
         <div className="relative text-sm text-soft">
@@ -92,14 +93,14 @@ export default async function MoviePage({ params }: PageProps<'/movies/[id]'>) {
             <div className="flex gap-2.5">
               {r.founderScores.map(({ member: f, score }) => (
                 <div key={f.id} className="flex-1 rounded-2xl bg-surface p-3 text-center">
-                  <div className="text-sm font-bold" style={{ color: f.color ?? undefined }}>{f.display_name}</div>
+                  <div className="text-sm font-bold" style={{ color: f.color ?? undefined }}>{firstName(f.display_name)}</div>
                   <div className="font-display tracking-tight text-[28px] font-extrabold">{fmtScore(score.weighted)}</div>
                   {score.is_late && <div className="text-[11px] font-semibold text-muted">Late</div>}
                 </div>
               ))}
               {club.founders.filter((f) => !r.founderScores.some((x) => x.member.id === f.id)).map((f) => (
                 <div key={f.id} className="flex-1 rounded-2xl border border-dashed border-line p-3 text-center">
-                  <div className="text-sm font-bold" style={{ color: f.color ?? undefined }}>{f.display_name}</div>
+                  <div className="text-sm font-bold" style={{ color: f.color ?? undefined }}>{firstName(f.display_name)}</div>
                   <div className="font-display tracking-tight text-[28px] font-extrabold text-faint">—</div>
                 </div>
               ))}
@@ -142,7 +143,7 @@ export default async function MoviePage({ params }: PageProps<'/movies/[id]'>) {
               writeups.map(({ s, m }) => (
                 <article key={m.id} className="flex flex-col gap-2 rounded-2xl bg-surface p-4">
                   <div className="flex items-baseline justify-between">
-                    <span className="font-bold" style={{ color: m.color ?? undefined }}>{m.display_name}</span>
+                    <span className="font-bold" style={{ color: m.color ?? undefined }}>{firstName(m.display_name)}</span>
                     <span className="font-display tracking-tight text-xl font-extrabold">{fmtScore(s.weighted)}</span>
                   </div>
                   <p className="whitespace-pre-line text-[15px] leading-relaxed text-soft">{s.writeup}</p>

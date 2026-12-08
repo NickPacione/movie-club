@@ -76,9 +76,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <NavLinks variant="tabs" />
           </nav>
         )}
-        <footer className="mx-auto max-w-5xl px-5 pb-[calc(100px+env(safe-area-inset-bottom))] text-xs text-faint md:pb-8">
-          Movie data and posters from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.
-        </footer>
       </body>
     </html>
   )
