@@ -81,27 +81,30 @@ export function ScoreFlow(p: Props) {
   const primary = 'min-h-14 w-full rounded-2xl bg-ink text-[17px] font-bold text-bg disabled:opacity-60'
 
   return (
-    <div className="mx-auto flex min-h-[calc(100dvh-210px)] max-w-md flex-col md:min-h-[640px]" style={{ '--movie': p.accent } as React.CSSProperties}>
+    <div
+      className="fixed inset-x-0 top-[calc(56px+env(safe-area-inset-top))] bottom-[calc(64px+env(safe-area-inset-bottom))] z-20 bg-bg md:bottom-0"
+      style={{ '--movie': p.accent } as React.CSSProperties}
+    >
+    <div className={`mx-auto flex h-full max-w-md flex-col px-5 ${screen === 'review' ? 'overflow-y-auto pb-6' : 'pt-4 pb-4'}`}>
       {screen === 'intro' && (
-        <div className="flex flex-1 flex-col gap-5">
-          <div className="relative flex h-[300px] flex-col justify-end gap-1.5 overflow-hidden rounded-3xl p-5" style={{ background: p.tile }}>
+        <div className="flex min-h-0 flex-1 flex-col gap-4">
+          <div className="relative flex min-h-[140px] flex-1 flex-col justify-end gap-1.5 overflow-hidden rounded-3xl p-5" style={{ background: p.tile }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {p.posterUrl && <img src={p.posterUrl} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover opacity-55" />}
             <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
             <div className="relative text-xs font-semibold tracking-wider text-soft">{p.subtitle}</div>
             <h1 className="relative font-display tracking-tight text-[38px] font-extrabold leading-[1.02]">{p.title}</h1>
           </div>
-          <p className="text-[15px] leading-relaxed text-soft">
+          <p className="flex-none text-[15px] leading-relaxed text-soft">
             Nine categories, one at a time. You&apos;ll see your score at the end and can tweak anything before you lock it in.
             {p.late && ' This movie has already been revealed, so your score will be marked as late.'}
           </p>
-          <div className="flex-1" />
-          <button onClick={begin} className={primary}>{p.watched ? 'Start scoring' : 'Mark as watched & start scoring'}</button>
+          <button onClick={begin} className={`${primary} flex-none`}>{p.watched ? 'Start scoring' : 'Mark as watched & start scoring'}</button>
         </div>
       )}
 
       {screen === 'step' && (
-        <div className="flex flex-1 flex-col gap-5">
+        <div className="flex min-h-0 flex-1 flex-col gap-4">
           <div className="flex items-center gap-3">
             {backBtn(() => (step === 0 ? setScreen('intro') : setStep(step - 1)), 'Previous')}
             <div className="flex flex-1 gap-1" role="progressbar" aria-valuemin={1} aria-valuemax={9} aria-valuenow={step + 1} aria-label="Category progress">
@@ -109,13 +112,13 @@ export function ScoreFlow(p: Props) {
             </div>
             <div className="w-10 text-right text-[13px] text-muted">{step + 1}/9</div>
           </div>
-          <div key={cat.key} className="rise flex flex-1 flex-col justify-center gap-5">
+          <div key={cat.key} className="rise flex min-h-0 flex-1 flex-col justify-center gap-[clamp(10px,2.5vh,20px)]">
             <div className="flex flex-col gap-1.5">
               <div className="label">{Math.round(cat.weight * 100)}% of the score</div>
               <h2 className="font-display tracking-tight text-[38px] font-extrabold leading-[1.02]">{cat.label}</h2>
               <p className="text-[15px] text-soft">{cat.hint}</p>
             </div>
-            <div className="text-center font-display tracking-tight text-[128px] font-extrabold leading-[0.85] text-accent" aria-live="polite">{fmtCat(vals[cat.key])}</div>
+            <div className="text-center font-display tracking-tight text-[clamp(72px,15vh,128px)] font-extrabold leading-[0.85] text-accent" aria-live="polite">{fmtCat(vals[cat.key])}</div>
             <div className="flex items-center gap-3">
               <button onClick={() => set(cat.key, vals[cat.key] - 0.5)} aria-label="Minus half a point" className="h-12 w-12 flex-none rounded-full border border-[#3A3835] text-2xl">−</button>
               <input className="big" type="range" min={0} max={10} step={0.5} value={vals[cat.key]} aria-label={`${cat.label} score`} onChange={(e) => set(cat.key, Number(e.target.value))} />
@@ -128,13 +131,13 @@ export function ScoreFlow(p: Props) {
       )}
 
       {screen === 'writeup' && (
-        <div className="rise flex flex-1 flex-col gap-5">
+        <div className="rise flex min-h-0 flex-1 flex-col gap-4">
           {backBtn(() => { setScreen('step'); setStep(8) }, 'Previous')}
-          <div className="flex flex-1 flex-col justify-center gap-3.5">
+          <div className="flex min-h-0 flex-1 flex-col justify-center gap-3">
             <div className="label">Optional</div>
             <h2 className="font-display tracking-tight text-[38px] font-extrabold leading-[1.02]">Anything to add?</h2>
             <label htmlFor="writeup-step" className="text-[15px] text-soft">A short write-up for the club. Shown after the reveal.</label>
-            <textarea id="writeup-step" maxLength={WRITEUP_MAX} value={writeup} onChange={(e) => setWriteup(e.target.value)} placeholder="What stuck with you?" className="min-h-[180px] resize-none rounded-2xl border border-[#3A3835] bg-surface p-3.5 text-base leading-relaxed" />
+            <textarea id="writeup-step" maxLength={WRITEUP_MAX} value={writeup} onChange={(e) => setWriteup(e.target.value)} placeholder="What stuck with you?" className="min-h-[96px] max-h-[220px] flex-1 resize-none rounded-2xl border border-[#3A3835] bg-surface p-3.5 text-base leading-relaxed" />
             <div className="text-right text-xs text-muted">{writeup.length} / {WRITEUP_MAX}</div>
           </div>
           <button onClick={showResult} className={primary}>{writeup.trim() ? 'See my score' : 'Skip · see my score'}</button>
@@ -142,11 +145,11 @@ export function ScoreFlow(p: Props) {
       )}
 
       {screen === 'result' && (
-        <div className="flex flex-1 flex-col items-center gap-2.5 pt-8 text-center">
+        <div className="flex min-h-0 flex-1 flex-col items-center gap-2.5 pt-[clamp(8px,4vh,32px)] text-center">
           <div className="label">Your score</div>
           <div className="text-[15px] text-soft">{p.title}</div>
           <div className="flex flex-1 flex-col justify-center gap-3">
-            <div className={`font-display tracking-tight text-[120px] font-extrabold leading-[0.85] text-accent ${counted ? 'glow' : ''}`}>{count.toFixed(1)}</div>
+            <div className={`font-display tracking-tight text-[clamp(80px,17vh,120px)] font-extrabold leading-[0.85] text-accent ${counted ? 'glow' : ''}`}>{count.toFixed(1)}</div>
             <div className="text-sm text-muted transition-opacity duration-500" style={{ opacity: counted ? 1 : 0 }}>
               Highest: {ranked[0].label} {fmtCat(ranked[0].v)} · Lowest: {ranked[8].label} {fmtCat(ranked[8].v)}
             </div>
@@ -161,7 +164,7 @@ export function ScoreFlow(p: Props) {
 
       {screen === 'review' && (
         <div className="flex flex-col gap-4">
-          <div className="sticky top-14 z-10 -mx-5 flex items-center gap-3 border-b border-line bg-bg px-5 py-3">
+          <div className="sticky top-0 z-10 -mx-5 flex items-center gap-3 border-b border-line bg-bg px-5 py-3">
             <div className="flex-1">
               <div className="label">{p.editing ? 'Edit until the reveal' : 'Review'}</div>
               <div className="text-[15px] font-semibold">{p.title}</div>
@@ -205,6 +208,7 @@ export function ScoreFlow(p: Props) {
           <Link href="/" className={p.waitingOn.length || p.late ? 'flex min-h-11 items-center text-sm font-semibold text-accent' : 'flex min-h-12 items-center rounded-2xl bg-ink px-6 font-bold text-bg'}>{p.waitingOn.length || p.late ? 'Back to home' : 'See the reveal'}</Link>
         </div>
       )}
+    </div>
     </div>
   )
 }

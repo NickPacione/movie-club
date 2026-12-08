@@ -9,8 +9,6 @@ import { movieStyle, posterUrl, tileColor } from '@/lib/poster'
 import { WatchButton } from '@/components/watch-button'
 import { RevealOverlay } from '@/components/reveal-overlay'
 import { revealDataFor } from '@/lib/reveal-data'
-import { timeline } from '@/lib/timeline'
-import { YearStrip } from '@/components/year-strip'
 
 export const dynamic = 'force-dynamic'
 
@@ -63,7 +61,6 @@ export default async function Home() {
           {current ? <NowShowing movie={current} club={club} memberId={member.id} now={now} pickerName={name(current.picked_by)} /> : (
             <div className="rounded-3xl bg-surface p-6 text-muted">Nothing is scheduled right now. The next slate is on its way.</div>
           )}
-          {current && <YearStrip year={current.slate_year} items={timeline(club, current.slate_year, member.id, now)} />}
         </div>
 
         <div className="flex flex-col gap-6">
@@ -73,16 +70,27 @@ export default async function Home() {
 
           {next && (
             <section className="flex flex-col gap-2.5">
-              <h2 className="label">Up next</h2>
-              <Link href={`/movies/${next.id}`} className="flex items-center gap-3.5 rounded-2xl bg-surface p-3">
-                <Poster title={next.title} path={next.poster_path} size="w185" className="h-20 w-14 flex-none rounded-lg" />
-                <div>
-                  <div className="text-base font-semibold">{next.title}</div>
-                  <div className="text-[13px] text-muted">
-                    Starts {fmtShort(next.starts_on)} · {name(next.picked_by)}&apos;s pick{next.runtime_minutes ? ` · ${next.runtime_minutes} min` : ''}
-                  </div>
-                </div>
-              </Link>
+              <div className="flex items-baseline justify-between">
+                <h2 className="label">Coming up</h2>
+                <Link href="/schedule" className="flex min-h-11 items-center text-[13px] font-semibold text-soft">Full schedule →</Link>
+              </div>
+              <ol className="flex flex-col gap-2">
+                {club.movies.filter((m) => m.starts_on > now).slice(0, 3).map((m) => (
+                  <li key={m.id}>
+                    <Link href={`/movies/${m.id}`} className="flex items-center gap-3.5 rounded-2xl bg-surface p-3">
+                      <Poster title={m.title} path={m.poster_path} size="w185" className="h-[72px] w-12 flex-none rounded-lg" textClass="text-[0px]" />
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-[15px] font-semibold">{m.title}</div>
+                        <div className="text-[13px] text-muted">
+                          {fmtShort(m.starts_on)} · <span style={{ color: club.memberById.get(m.picked_by ?? '')?.color ?? undefined }}>{name(m.picked_by).split(' ')[0]}</span>
+                          {m.runtime_minutes ? ` · ${m.runtime_minutes} min` : ''}
+                        </div>
+                      </div>
+                      <div className="flex-none text-right text-xs text-faint">in {daysBetween(now, m.starts_on)}d</div>
+                    </Link>
+                  </li>
+                ))}
+              </ol>
             </section>
           )}
 
@@ -220,7 +228,6 @@ function PublicHome({ club, current, now, pickerName }: { club: Awaited<ReturnTy
         ) : (
           <div className="rounded-3xl bg-surface p-6 text-muted">Nothing is showing right now.</div>
         )}
-        {current && <YearStrip year={current.slate_year} items={timeline(club, current.slate_year, null, now)} href={false} />}
       </div>
       <section className="flex flex-col">
         <h2 className="label mb-2">Past ratings</h2>

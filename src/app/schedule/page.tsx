@@ -5,7 +5,6 @@ import { requireMember } from '@/lib/session'
 import { db } from '@/lib/supabase'
 import { today, withinDays } from '@/lib/dates'
 import { SlateList } from '@/components/slate-list'
-import { YearStrip } from '@/components/year-strip'
 import { timeline } from '@/lib/timeline'
 
 export const dynamic = 'force-dynamic'
@@ -56,8 +55,6 @@ export default async function Schedule({ searchParams }: PageProps<'/schedule'>)
       {member?.is_admin && (
         <Link href="/admin" className="flex min-h-11 items-center text-sm font-semibold text-muted">Admin: edit schedule, invites, posters →</Link>
       )}
-
-      <YearStrip year={year} items={items} />
 
       <SlateList key={year} year={year} items={items} intro={intro} />
     </div>
