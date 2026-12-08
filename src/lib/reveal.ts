@@ -1,5 +1,9 @@
 import 'server-only'
+import { revalidateTag } from 'next/cache'
 import { db } from './supabase'
+import { CLUB_TAG } from './data'
+
+const refreshClub = () => revalidateTag(CLUB_TAG, { expire: 0 })
 import { emailScoreReady, emailSlateReady } from './email'
 import { founderSlots, today } from './dates'
 
@@ -13,6 +17,7 @@ async function reveal(movieId: string, reason: 'all_founders' | 'window_closed')
     .select('id,title')
   const movie = data?.[0]
   if (!movie) return false
+  refreshClub()
   try {
     await emailScoreReady(movie.title, movie.id, reason)
   } catch (e) {
@@ -73,6 +78,7 @@ export async function createSlateIfReady(year: number) {
   const { error } = await db().from('movies').upsert(rows, { onConflict: 'starts_on' })
   if (error) throw error
   await db().from('slates').upsert({ slate_year: year, revealed_at: new Date().toISOString() })
+  refreshClub()
   try {
     await emailSlateReady(year)
   } catch (e) {

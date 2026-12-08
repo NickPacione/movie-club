@@ -1,6 +1,7 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
+import { revalidatePath, updateTag } from 'next/cache'
+import { CLUB_TAG } from '@/lib/data'
 import { redirect } from 'next/navigation'
 import { db, authClient } from '@/lib/supabase'
 import { getMember } from '@/lib/session'
@@ -50,6 +51,7 @@ export async function requestCode(_: LoginState, form: FormData): Promise<LoginS
     const ins = await db().from('members').insert({ email, display_name: name, role: 'friend' })
     if (ins.error) return { step: 'email', email, needsInvite: true, error: 'Could not create your account. Try again.' }
     await db().from('invite_codes').update({ uses: invite.uses + 1 }).eq('code', code)
+    updateTag(CLUB_TAG)
   }
 
   const supabase = await authClient()
@@ -83,6 +85,8 @@ export async function signInWithPassword(_: LoginState, form: FormData): Promise
   const supabase = await authClient()
   const { error } = await supabase.auth.signInWithPassword({ email, password })
   if (error) return { step: 'email', email, error: "That email and password don't match." }
+  const { data: u } = await supabase.auth.getUser()
+  if (u.user) await db().from('members').update({ auth_user_id: u.user.id }).eq('email', email).is('auth_user_id', null)
   redirect(next)
 }
 
@@ -105,6 +109,7 @@ export async function updateName(form: FormData) {
   const m = await mustMember()
   const name = String(form.get('name') || '').trim().slice(0, 40)
   if (name) await db().from('members').update({ display_name: name }).eq('id', m.id)
+  updateTag(CLUB_TAG)
   revalidatePath('/', 'layout')
 }
 
@@ -121,6 +126,7 @@ export async function markWatched(movieId: string) {
   const m = await mustMember()
   await movieOrThrow(movieId)
   await db().from('scores').upsert({ movie_id: movieId, member_id: m.id, watched_at: new Date().toISOString() }, { onConflict: 'movie_id,member_id', ignoreDuplicates: true })
+  updateTag(CLUB_TAG)
   revalidatePath('/')
 }
 
@@ -147,6 +153,7 @@ export async function saveScore(movieId: string, values: CategoryValues, writeup
   if (error) throw new Error(error.message)
 
   if (m.role === 'founder' && !revealed) await revealIfAllFoundersIn(movieId)
+  updateTag(CLUB_TAG)
   revalidatePath('/', 'layout')
 }
 
@@ -216,6 +223,7 @@ export async function submitPicks(year: number, picks: PickInput[]) {
   if (filled < 8) throw new Error('All 8 picks need a title before you submit')
   await db().from('slate_submissions').upsert({ slate_year: year, member_id: m.id }, { onConflict: 'slate_year,member_id', ignoreDuplicates: true })
   const created = await createSlateIfReady(year)
+  updateTag(CLUB_TAG)
   revalidatePath('/', 'layout')
   return { slateRevealed: created }
 }
@@ -296,6 +304,7 @@ export async function updateMovie(form: FormData) {
   }
   const { error } = await db().from('movies').update(update).eq('id', id)
   if (error) throw new Error(error.message)
+  updateTag(CLUB_TAG)
   revalidatePath('/', 'layout')
 }
 
@@ -325,5 +334,6 @@ export async function backfillPosters(): Promise<void> {
     }
   }
   console.log(`[backfill] updated ${n} movies`)
+  updateTag(CLUB_TAG)
   revalidatePath('/', 'layout')
 }

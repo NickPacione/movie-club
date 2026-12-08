@@ -14,10 +14,10 @@ export async function proxy(request: NextRequest) {
       },
     },
   })
-  await supabase.auth.getUser()
+  await supabase.auth.getClaims()
   return response
 }
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|api/cron|favicon.ico|icons/|manifest.webmanifest|.*\\.(?:png|svg|jpg|webp)$).*)'],
+  matcher: ['/((?!_next/static|_next/image|api/cron|app-icon|apple-icon|favicon.ico|icons/|manifest.webmanifest|.*\\.(?:png|svg|jpg|webp)$).*)'],
 }

@@ -18,8 +18,7 @@ export default async function Schedule({ searchParams }: PageProps<'/schedule'>)
   const years = [...new Set(club.movies.map((m) => m.slate_year))].sort()
   const nowYear = currentMovie(club, now)?.slate_year ?? latest
   // Default to the newest slate during its reveal week, otherwise the year that's playing now.
-  const { data: latestSlate } = await db().from('slates').select('revealed_at').eq('slate_year', latest).maybeSingle()
-  const freshSlate = withinDays(latestSlate?.revealed_at, 7)
+  const freshSlate = withinDays(club.slates.find((s) => s.slate_year === latest)?.revealed_at, 7)
   const year = years.includes(Number(sp.year)) ? Number(sp.year) : freshSlate && years.includes(latest) ? latest : nowYear
   const current = currentMovie(club, now)
 
@@ -27,8 +26,7 @@ export default async function Schedule({ searchParams }: PageProps<'/schedule'>)
   let intro = false
   let replayable = false
   if (member) {
-    const { data: slate } = await db().from('slates').select('revealed_at').eq('slate_year', year).maybeSingle()
-    if (withinDays(slate?.revealed_at, 7)) {
+    if (withinDays(club.slates.find((s) => s.slate_year === year)?.revealed_at, 7)) {
       replayable = true
       const { data: seen } = await db().from('slate_views').select('slate_year').eq('member_id', member.id).eq('slate_year', year).maybeSingle()
       intro = !seen

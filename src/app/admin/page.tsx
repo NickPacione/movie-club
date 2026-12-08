@@ -28,6 +28,9 @@ export default async function Admin({ searchParams }: PageProps<'/admin'>) {
   const year = years.includes(Number(sp.year)) ? Number(sp.year) : latest
   const missingPosters = club.movies.filter((m) => !m.poster_path).length
 
+  // How long one round trip from the server to the database takes (should be well under 50 ms)
+  const dbMs = await timeDbRoundTrip()
+
   // System check: is every service reachable with the keys in Vercel?
   let tmdb: { ok: boolean; note: string }
   try {
@@ -38,6 +41,7 @@ export default async function Admin({ searchParams }: PageProps<'/admin'>) {
   }
   const checks = [
     { name: 'Database (Supabase)', ok: club.movies.length > 0, note: `${club.movies.length} movies, ${club.scores.length} scores, ${club.members.length} members` },
+    { name: 'Server ↔ database distance', ok: dbMs < 80, note: `${dbMs} ms per round trip. ${dbMs < 80 ? 'Good.' : 'High: the Vercel region and Supabase region are probably far apart.'} Vercel region: ${process.env.VERCEL_REGION ?? 'unknown'}` },
     { name: 'Founder logins linked', ok: club.founders.every((f) => f.email && !f.email.endsWith('@example.com')), note: club.founders.map((f) => `${f.display_name}: ${f.email}`).join(' · ') },
     { name: 'Movie search (TMDB)', ok: tmdb.ok, note: tmdb.note },
     { name: 'Nightly reveal job', ok: !!process.env.CRON_SECRET, note: process.env.CRON_SECRET ? 'CRON_SECRET is set' : 'CRON_SECRET is missing in Vercel' },
@@ -156,4 +160,10 @@ function Field({ label, name, value, type = 'text', wide }: { label: string; nam
       <input name={name} type={type} defaultValue={value} className={input} />
     </label>
   )
+}
+
+async function timeDbRoundTrip() {
+  const t0 = performance.now()
+  await db().from('slates').select('slate_year').limit(1)
+  return Math.round(performance.now() - t0)
 }

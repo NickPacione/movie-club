@@ -1,23 +1,21 @@
 import 'server-only'
 import { cache } from 'react'
 import { redirect } from 'next/navigation'
-import { authClient, db } from './supabase'
-import type { Member } from './data'
+import { authClient } from './supabase'
+import { loadClub, type Member } from './data'
 
-/** The signed-in club member, or null. Links the auth account to a member row on first sign-in. */
+/**
+ * The signed-in club member, or null.
+ * getClaims() checks the session token's signature locally (no call to Supabase's login server),
+ * and the member comes from the cached club snapshot, so this is usually instant.
+ */
 export const getMember = cache(async (): Promise<Member | null> => {
   const supabase = await authClient()
-  const { data } = await supabase.auth.getUser()
-  const user = data.user
-  if (!user) return null
-  const cols = 'id,email,display_name,role,is_admin,color,rotation_order,created_at'
-  const byAuth = await db().from('members').select(cols).eq('auth_user_id', user.id).maybeSingle()
-  if (byAuth.data) return byAuth.data as Member
-  if (!user.email) return null
-  const byEmail = await db().from('members').select(cols).eq('email', user.email.toLowerCase()).maybeSingle()
-  if (!byEmail.data) return null
-  await db().from('members').update({ auth_user_id: user.id }).eq('id', byEmail.data.id)
-  return byEmail.data as Member
+  const { data } = await supabase.auth.getClaims()
+  const email = typeof data?.claims?.email === 'string' ? data.claims.email.toLowerCase() : null
+  if (!email) return null
+  const club = await loadClub()
+  return club.members.find((m) => m.email === email) ?? null
 })
 
 export async function requireMember(next = '/') {

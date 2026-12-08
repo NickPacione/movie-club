@@ -1,5 +1,6 @@
 import 'server-only'
 import { cache } from 'react'
+import { unstable_cache } from 'next/cache'
 import { db } from './supabase'
 import { average, CATEGORIES, type CategoryValues } from './scoring'
 import { today } from './dates'
@@ -53,21 +54,42 @@ function toScore(r: Record<string, unknown>): Score {
 }
 
 /** The whole club fits comfortably in memory, so each request loads it once. */
+export const CLUB_TAG = 'club'
+
+/**
+ * The whole club (members, movies, scores, slates) in one cached snapshot.
+ * It's shared between requests and thrown away whenever anything is written (see refreshClub),
+ * so most page loads need no database trip at all.
+ */
+const fetchClub = unstable_cache(
+  async () => {
+    const [m, mv, sc, sl] = await Promise.all([
+      db().from('members').select('id,email,display_name,role,is_admin,color,rotation_order,created_at'),
+      db().from('movies').select('*').order('starts_on'),
+      db().from('scores').select('*'),
+      db().from('slates').select('slate_year,revealed_at'),
+    ])
+    for (const r of [m, mv, sc, sl]) if (r.error) throw r.error
+    return {
+      members: m.data as Member[],
+      movies: mv.data as Movie[],
+      scores: sc.data as Record<string, unknown>[],
+      slates: sl.data as { slate_year: number; revealed_at: string | null }[],
+    }
+  },
+  ['club-v1'],
+  { tags: [CLUB_TAG], revalidate: 600 },
+)
+
 export const loadClub = cache(async () => {
-  const [m, mv, sc] = await Promise.all([
-    db().from('members').select('id,email,display_name,role,is_admin,color,rotation_order,created_at'),
-    db().from('movies').select('*').order('starts_on'),
-    db().from('scores').select('*'),
-  ])
-  if (m.error) throw m.error
-  if (mv.error) throw mv.error
-  if (sc.error) throw sc.error
-  const members = m.data as Member[]
-  const movies = mv.data as Movie[]
-  const scores = (sc.data as Record<string, unknown>[]).map(toScore)
+  const raw = await fetchClub()
+  const members = raw.members
+  const movies = raw.movies
+  const scores = raw.scores.map(toScore)
+  const slates = raw.slates
   const byId = new Map(members.map((x) => [x.id, x]))
   const founders = members.filter((x) => x.role === 'founder').sort((a, b) => (a.rotation_order ?? 9) - (b.rotation_order ?? 9))
-  return { members, movies, scores, memberById: byId, founders }
+  return { members, movies, scores, slates, memberById: byId, founders }
 })
 
 export type Club = Awaited<ReturnType<typeof loadClub>>
@@ -121,6 +143,7 @@ export function backlogFor(club: Club, memberId: string, on = today()) {
 }
 
 export async function latestSlateYear(): Promise<number> {
-  const { data } = await db().from('slates').select('slate_year').not('revealed_at', 'is', null).order('slate_year', { ascending: false }).limit(1)
-  return data?.[0]?.slate_year ?? new Date().getFullYear()
+  const { slates } = await loadClub()
+  const years = slates.filter((s) => s.revealed_at).map((s) => s.slate_year)
+  return years.length ? Math.max(...years) : new Date().getFullYear()
 }

@@ -23,18 +23,19 @@ export default async function Home() {
   let pendingReveal = null
   let slateBanner: number | null = null
   if (member) {
-    const [{ data: seen }, { data: slates }, { data: slateSeen }] = await Promise.all([
+    const [{ data: seen }, { data: slateSeen }] = await Promise.all([
       db().from('reveal_views').select('movie_id').eq('member_id', member.id),
-      db().from('slates').select('slate_year,revealed_at').not('revealed_at', 'is', null).gte('revealed_at', daysAgoIso(7)),
       db().from('slate_views').select('slate_year').eq('member_id', member.id),
     ])
+    const recentCutoff = daysAgoIso(7)
+    const slates = club.slates.filter((s) => s.revealed_at && s.revealed_at >= recentCutoff)
     const seenIds = new Set((seen ?? []).map((r) => r.movie_id))
     const unseen = club.movies
       .filter((m) => m.revealed_at && m.revealed_at > member.created_at && !seenIds.has(m.id))
       .sort((a, b) => b.revealed_at!.localeCompare(a.revealed_at!))[0]
     if (unseen && resultsFor(club, unseen).founderAvg != null) pendingReveal = revealDataFor(club, unseen)
     const seenYears = new Set((slateSeen ?? []).map((s) => s.slate_year))
-    slateBanner = (slates ?? []).find((s) => !seenYears.has(s.slate_year))?.slate_year ?? null
+    slateBanner = slates.find((s) => !seenYears.has(s.slate_year))?.slate_year ?? null
   }
 
   if (!member) return <PublicHome club={club} current={current} now={now} pickerName={current ? name(current.picked_by) : ''} />

@@ -1,4 +1,4 @@
-# Fortnight (working name) — the movie club app
+# The Movie Club
 
 A movie every two weeks. Founders and friends watch it, score it in nine categories, and the club score is revealed once all three founders are in (or the window closes).
 

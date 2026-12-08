@@ -14,7 +14,7 @@ function transport() {
 function layout(heading: string, body: string, cta: { label: string; href: string }) {
   return `<!doctype html><html><body style="margin:0;background:#0B0B0E;font-family:-apple-system,Segoe UI,Inter,sans-serif;color:#F4F1EC">
 <div style="max-width:480px;margin:0 auto;padding:32px 24px">
-<div style="font-weight:800;letter-spacing:3px;color:#FFB547;font-size:14px">${process.env.NEXT_PUBLIC_CLUB_NAME?.toUpperCase() || 'MOVIE CLUB'}</div>
+<div style="font-weight:800;letter-spacing:3px;color:#FFB547;font-size:14px">${(process.env.NEXT_PUBLIC_CLUB_NAME || 'The Movie Club').toUpperCase()}</div>
 <h1 style="font-size:28px;line-height:1.15;margin:20px 0 12px">${heading}</h1>
 <p style="font-size:16px;line-height:1.5;color:#D8D2C6;margin:0 0 24px">${body}</p>
 <a href="${cta.href}" style="display:inline-block;background:#FFB547;color:#1A1206;font-weight:700;text-decoration:none;padding:14px 22px;border-radius:12px">${cta.label}</a>

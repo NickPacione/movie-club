@@ -21,12 +21,12 @@ const inter = localFont({
   display: 'swap',
 })
 
-const CLUB = process.env.NEXT_PUBLIC_CLUB_NAME || 'Fortnight'
+const CLUB = process.env.NEXT_PUBLIC_CLUB_NAME || 'The Movie Club'
 
 export const metadata: Metadata = {
   title: { default: CLUB, template: `%s · ${CLUB}` },
   description: 'A movie every two weeks. Watch it, score it, see the verdict.',
-  appleWebApp: { capable: true, title: CLUB, statusBarStyle: 'black-translucent' },
+  appleWebApp: { capable: true, title: CLUB.length > 12 ? 'Movie Club' : CLUB, statusBarStyle: 'black-translucent' },
 }
 
 export const viewport: Viewport = {
