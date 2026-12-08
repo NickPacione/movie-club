@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: 'A movie every two weeks. Watch it, score it, see the verdict.',
     start_url: '/',
     display: 'standalone',
-    background_color: '#0b0b0e',
-    theme_color: '#0b0b0e',
+    background_color: '#121110',
+    theme_color: '#121110',
     icons: [
       // The top-ranked movie's poster (see src/lib/app-icon.tsx)
       { src: '/app-icon/192', sizes: '192x192', type: 'image/png' },

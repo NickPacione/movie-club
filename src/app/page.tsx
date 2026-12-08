@@ -5,7 +5,7 @@ import { db } from '@/lib/supabase'
 import { daysBetween, fmtDate, fmtShort, today, year, addDays, daysAgoIso } from '@/lib/dates'
 import { fmtScore } from '@/lib/scoring'
 import { Poster } from '@/components/poster'
-import { posterUrl, tileColor } from '@/lib/poster'
+import { movieStyle, posterUrl, tileColor } from '@/lib/poster'
 import { WatchButton } from '@/components/watch-button'
 import { RevealOverlay } from '@/components/reveal-overlay'
 import { revealDataFor } from '@/lib/reveal-data'
@@ -47,10 +47,10 @@ export default async function Home() {
       {pendingReveal && <RevealOverlay data={pendingReveal} />}
 
       {slateBanner && (
-        <Link href="/schedule" className="flex items-center justify-between rounded-2xl border border-[#3A2F1C] bg-[#1A160F] px-5 py-4">
+        <Link href="/schedule" className="flex items-center justify-between rounded-2xl border border-line bg-surface px-5 py-4">
           <div>
-            <div className="label text-[#D8C7A4]">All picks are in</div>
-            <div className="font-display text-3xl font-extrabold text-accent">THE {slateBanner} SLATE IS HERE</div>
+            <div className="label text-muted">All picks are in</div>
+            <div className="font-display tracking-tight text-[26px] font-extrabold text-accent">The {slateBanner} slate is here</div>
           </div>
           <span aria-hidden="true" className="text-2xl text-accent">→</span>
         </Link>
@@ -82,12 +82,12 @@ export default async function Home() {
           )}
 
           {lastRevealed && (
-            <Link href={`/movies/${lastRevealed.id}`} className="flex min-h-11 items-center justify-between rounded-2xl bg-surface px-4 py-3.5">
+            <Link href={`/movies/${lastRevealed.id}`} style={movieStyle(lastRevealed)} className="flex min-h-11 items-center justify-between rounded-2xl bg-surface px-4 py-3.5">
               <div>
                 <div className="label">Last reveal</div>
                 <div className="font-semibold">{lastRevealed.title}</div>
               </div>
-              <div className="font-display text-4xl font-extrabold text-accent">{fmtScore(resultsFor(club, lastRevealed).founderAvg)}</div>
+              <div className="font-display tracking-tight text-[32px] font-extrabold text-accent">{fmtScore(resultsFor(club, lastRevealed).founderAvg)}</div>
             </Link>
           )}
 
@@ -103,7 +103,7 @@ function NowShowing({ movie, club, memberId, now, pickerName }: { movie: Movie; 
   const left = daysBetween(now, movie.ends_on)
   const mine = memberId ? myScore(club, memberId, movie.id) : null
   return (
-    <section className="flex flex-col gap-3">
+    <section className="flex flex-col gap-3" style={movieStyle(movie)}>
       <h2 className="label">Now showing</h2>
       <div className="overflow-hidden rounded-3xl bg-surface">
         <div className="relative flex h-[230px] flex-col justify-end gap-1.5 overflow-hidden p-5 md:h-[300px]">
@@ -114,8 +114,8 @@ function NowShowing({ movie, club, memberId, now, pickerName }: { movie: Movie; 
             <div aria-hidden="true" className="absolute inset-0" style={{ background: tileColor(movie.title) }} />
           )}
           <div className="absolute inset-0 bg-gradient-to-t from-surface via-surface/40 to-transparent" />
-          <div className="relative text-xs font-semibold tracking-wider text-soft">{pickerName.toUpperCase()}&apos;S PICK</div>
-          <h1 className="relative font-display text-[44px] font-extrabold uppercase leading-[0.95] md:text-[56px]">{movie.title}</h1>
+          <div className="relative text-xs font-semibold tracking-wider text-soft">{pickerName}&apos;s pick</div>
+          <h1 className="relative font-display tracking-tight text-[34px] font-extrabold leading-[1.02] md:text-[56px]">{movie.title}</h1>
         </div>
         <div className="flex flex-col gap-3.5 px-[18px] pt-4 pb-[18px]">
           <div className="text-sm text-muted">{[year(movie.release_date), movie.runtime_minutes && `${movie.runtime_minutes} min`, movie.genre].filter(Boolean).join(' · ')}</div>
@@ -132,12 +132,12 @@ function NowShowing({ movie, club, memberId, now, pickerName }: { movie: Movie; 
             mine?.submitted_at ? (
               <Link href={`/movies/${movie.id}/score`} className="flex min-h-12 items-center justify-between rounded-2xl bg-surface-2 px-4">
                 <span className="text-[15px] font-semibold">Your score · locked in</span>
-                <span className="font-display text-3xl font-extrabold text-accent">{fmtScore(mine.weighted)}</span>
+                <span className="font-display tracking-tight text-[26px] font-extrabold text-accent">{fmtScore(mine.weighted)}</span>
               </Link>
             ) : (
               <div className="flex gap-2.5">
                 <WatchButton movieId={movie.id} watched={!!mine?.watched_at} />
-                <Link href={`/movies/${movie.id}/score`} className="flex min-h-12 flex-1 items-center justify-center rounded-2xl bg-accent text-[15px] font-bold text-accent-ink">
+                <Link href={`/movies/${movie.id}/score`} className="flex min-h-12 flex-1 items-center justify-center rounded-2xl bg-ink text-[15px] font-bold text-bg">
                   Score it
                 </Link>
               </div>
@@ -180,9 +180,9 @@ function Backlog({ club, memberId, currentId }: { club: Awaited<ReturnType<typeo
   const list = backlogFor(club, memberId).filter((m) => m.id !== currentId).reverse()
   if (!list.length) return null
   return (
-    <section className="flex flex-col gap-2.5 rounded-2xl border border-[#3A2F1C] bg-[#1A160F] px-[18px] py-4">
-      <h2 className="font-display text-[30px] font-extrabold leading-none text-accent">
-        {list.length} MOVIE{list.length === 1 ? '' : 'S'} TO CATCH UP ON
+    <section className="flex flex-col gap-2.5 rounded-2xl border border-line bg-surface px-[18px] py-4">
+      <h2 className="font-display tracking-tight text-[26px] font-extrabold leading-none text-accent">
+        {list.length} movie{list.length === 1 ? '' : 's'} to catch up on
       </h2>
       <p className="text-sm leading-relaxed text-soft">These windows have closed, but you can still add a score. It&apos;s marked as late.</p>
       <div className="flex flex-col">
@@ -224,7 +224,7 @@ function PublicHome({ club, current, now, pickerName }: { club: Awaited<ReturnTy
                 <div className="truncate text-[15px] font-semibold">{m.title}</div>
                 <div className="text-xs text-muted">{fmtShort(m.starts_on)}, {year(m.starts_on)} · {club.memberById.get(m.picked_by ?? '')?.display_name}&apos;s pick</div>
               </div>
-              <div className="font-display text-[28px] font-extrabold">{fmtScore(avg)}</div>
+              <div className="font-display tracking-tight text-[24px] font-extrabold">{fmtScore(avg)}</div>
             </li>
           ))}
         </ol>

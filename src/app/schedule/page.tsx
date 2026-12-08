@@ -54,7 +54,7 @@ export default async function Schedule({ searchParams }: PageProps<'/schedule'>)
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h1 className="font-display text-[44px] font-extrabold leading-none">THE {year} SLATE</h1>
+        <h1 className="font-display tracking-tight text-[34px] font-extrabold leading-none">The {year} slate</h1>
         <nav aria-label="Year" className="flex gap-1">
           {years.map((y) => (
             <Link key={y} href={`/schedule?year=${y}`} aria-current={y === year ? 'page' : undefined} className={`flex min-h-10 items-center rounded-full px-3.5 text-sm font-semibold ${y === year ? 'bg-surface-2' : 'text-muted'}`}>

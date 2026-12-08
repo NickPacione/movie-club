@@ -59,3 +59,46 @@ export async function movieDetails(id: number) {
 }
 
 export const normTitle = (t: string) => t.toLowerCase().replace(/^the\s+/, '').replace(/[^a-z0-9]/g, '')
+
+/**
+ * Picks a movie's accent colour from its poster: the most prominent saturated hue,
+ * then lightened and softened so it always reads well on the app's dark greys.
+ */
+export async function posterAccent(posterPath: string): Promise<string | null> {
+  const res = await fetch(`https://image.tmdb.org/t/p/w92${posterPath}`)
+  if (!res.ok) return null
+  const sharp = (await import('sharp')).default
+  const { data } = await sharp(Buffer.from(await res.arrayBuffer())).resize(24, 36, { fit: 'fill' }).removeAlpha().raw().toBuffer({ resolveWithObject: true })
+  const bins = Array.from({ length: 12 }, () => ({ w: 0, h: 0, s: 0 }))
+  for (let i = 0; i < data.length; i += 3) {
+    const [h, s, l] = rgbToHsl(data[i], data[i + 1], data[i + 2])
+    if (l < 0.12 || l > 0.92 || s < 0.15) continue // skip near-black, near-white and greys
+    const w = s * (1 - Math.abs(l - 0.5))
+    const b = bins[Math.floor(h * 12) % 12]
+    b.w += w; b.h += h * w; b.s += s * w
+  }
+  const best = bins.reduce((a, b) => (b.w > a.w ? b : a))
+  if (best.w === 0) return null // black-and-white poster: use the fallback
+  const hue = best.h / best.w
+  const sat = Math.min(0.55, Math.max(0.28, best.s / best.w))
+  return hslToHex(hue, sat, 0.68)
+}
+
+function rgbToHsl(r: number, g: number, b: number): [number, number, number] {
+  r /= 255; g /= 255; b /= 255
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2
+  if (max === min) return [0, 0, l]
+  const d = max - min
+  const s = l > 0.5 ? d / (2 - max - min) : d / (max + min)
+  const h = max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4
+  return [h / 6, s, l]
+}
+
+function hslToHex(h: number, s: number, l: number) {
+  const f = (n: number) => {
+    const k = (n + h * 12) % 12
+    const c = l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1))
+    return Math.round(c * 255).toString(16).padStart(2, '0')
+  }
+  return `#${f(0)}${f(8)}${f(4)}`
+}

@@ -62,7 +62,7 @@ export function PicksForm({ year, dates, initial, submitted, others }: {
             >
               <div className="w-11 flex-none">
                 <div className="text-[11px] font-bold text-muted">{dates[i].mon}</div>
-                <div className="font-display text-[22px] font-extrabold leading-none">{dates[i].day}</div>
+                <div className="font-display tracking-tight text-[20px] font-extrabold leading-none">{dates[i].day}</div>
               </div>
               <div className={`min-w-0 flex-1 truncate text-[15px] ${p.title ? 'font-semibold' : 'text-faint'}`}>{p.title || `Pick ${i + 1} — empty`}</div>
               {p.watchedOn && <span className="rounded-full bg-[#2A1A12] px-2 py-0.5 text-[11px] font-semibold text-[#FF9A6B]">Watched</span>}
@@ -129,7 +129,7 @@ export function PicksForm({ year, dates, initial, submitted, others }: {
               if (r.slateRevealed) router.push(`/schedule?year=${year}`)
               else router.refresh()
             })}
-            className="min-h-[52px] flex-[1.4] rounded-2xl bg-accent font-bold text-accent-ink disabled:bg-surface-2 disabled:text-muted"
+            className="min-h-[52px] flex-[1.4] rounded-2xl bg-ink font-bold text-bg disabled:bg-surface-2 disabled:text-muted"
           >
             {pending ? 'Saving…' : filled < 8 ? `${8 - filled} pick${8 - filled === 1 ? '' : 's'} to go` : 'Submit my 8 picks'}
           </button>

@@ -13,6 +13,7 @@ type Props = {
   subtitle: string
   posterUrl: string | null
   tile: string
+  accent: string
   initial: CategoryValues | null
   initialWriteup: string
   watched: boolean
@@ -77,18 +78,18 @@ export function ScoreFlow(p: Props) {
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
     </button>
   )
-  const primary = 'min-h-14 w-full rounded-2xl bg-accent text-[17px] font-bold text-accent-ink disabled:opacity-60'
+  const primary = 'min-h-14 w-full rounded-2xl bg-ink text-[17px] font-bold text-bg disabled:opacity-60'
 
   return (
-    <div className="mx-auto flex min-h-[calc(100dvh-210px)] max-w-md flex-col md:min-h-[640px]">
+    <div className="mx-auto flex min-h-[calc(100dvh-210px)] max-w-md flex-col md:min-h-[640px]" style={{ '--movie': p.accent } as React.CSSProperties}>
       {screen === 'intro' && (
         <div className="flex flex-1 flex-col gap-5">
           <div className="relative flex h-[300px] flex-col justify-end gap-1.5 overflow-hidden rounded-3xl p-5" style={{ background: p.tile }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {p.posterUrl && <img src={p.posterUrl} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover opacity-55" />}
             <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
-            <div className="relative text-xs font-semibold tracking-wider text-soft">{p.subtitle.toUpperCase()}</div>
-            <h1 className="relative font-display text-5xl font-extrabold uppercase leading-[0.95]">{p.title}</h1>
+            <div className="relative text-xs font-semibold tracking-wider text-soft">{p.subtitle}</div>
+            <h1 className="relative font-display tracking-tight text-[38px] font-extrabold leading-[1.02]">{p.title}</h1>
           </div>
           <p className="text-[15px] leading-relaxed text-soft">
             Nine categories, one at a time. You&apos;ll see your score at the end and can tweak anything before you lock it in.
@@ -111,10 +112,10 @@ export function ScoreFlow(p: Props) {
           <div key={cat.key} className="rise flex flex-1 flex-col justify-center gap-5">
             <div className="flex flex-col gap-1.5">
               <div className="label">{Math.round(cat.weight * 100)}% of the score</div>
-              <h2 className="font-display text-[52px] font-extrabold uppercase leading-[0.95]">{cat.label}</h2>
+              <h2 className="font-display tracking-tight text-[38px] font-extrabold leading-[1.02]">{cat.label}</h2>
               <p className="text-[15px] text-soft">{cat.hint}</p>
             </div>
-            <div className="text-center font-display text-[150px] font-extrabold leading-[0.85] text-accent" aria-live="polite">{fmtCat(vals[cat.key])}</div>
+            <div className="text-center font-display tracking-tight text-[128px] font-extrabold leading-[0.85] text-accent" aria-live="polite">{fmtCat(vals[cat.key])}</div>
             <div className="flex items-center gap-3">
               <button onClick={() => set(cat.key, vals[cat.key] - 0.5)} aria-label="Minus half a point" className="h-12 w-12 flex-none rounded-full border border-[#3A3A45] text-2xl">−</button>
               <input className="big" type="range" min={0} max={10} step={0.5} value={vals[cat.key]} aria-label={`${cat.label} score`} onChange={(e) => set(cat.key, Number(e.target.value))} />
@@ -131,7 +132,7 @@ export function ScoreFlow(p: Props) {
           {backBtn(() => { setScreen('step'); setStep(8) }, 'Previous')}
           <div className="flex flex-1 flex-col justify-center gap-3.5">
             <div className="label">Optional</div>
-            <h2 className="font-display text-[52px] font-extrabold leading-[0.95]">ANYTHING TO ADD?</h2>
+            <h2 className="font-display tracking-tight text-[38px] font-extrabold leading-[1.02]">Anything to add?</h2>
             <label htmlFor="writeup-step" className="text-[15px] text-soft">A short write-up for the club. Shown after the reveal.</label>
             <textarea id="writeup-step" maxLength={WRITEUP_MAX} value={writeup} onChange={(e) => setWriteup(e.target.value)} placeholder="What stuck with you?" className="min-h-[180px] resize-none rounded-2xl border border-[#2E2E38] bg-surface p-3.5 text-base leading-relaxed" />
             <div className="text-right text-xs text-muted">{writeup.length} / {WRITEUP_MAX}</div>
@@ -142,10 +143,10 @@ export function ScoreFlow(p: Props) {
 
       {screen === 'result' && (
         <div className="flex flex-1 flex-col items-center gap-2.5 pt-8 text-center">
-          <div className="label tracking-[0.18em]">Your score</div>
+          <div className="label">Your score</div>
           <div className="text-[15px] text-soft">{p.title}</div>
           <div className="flex flex-1 flex-col justify-center gap-3">
-            <div className={`font-display text-[170px] font-extrabold leading-[0.85] text-accent ${counted ? 'glow' : ''}`}>{count.toFixed(1)}</div>
+            <div className={`font-display tracking-tight text-[120px] font-extrabold leading-[0.85] text-accent ${counted ? 'glow' : ''}`}>{count.toFixed(1)}</div>
             <div className="text-sm text-muted transition-opacity duration-500" style={{ opacity: counted ? 1 : 0 }}>
               Highest: {ranked[0].label} {fmtCat(ranked[0].v)} · Lowest: {ranked[8].label} {fmtCat(ranked[8].v)}
             </div>
@@ -165,14 +166,14 @@ export function ScoreFlow(p: Props) {
               <div className="label">{p.editing ? 'Edit until the reveal' : 'Review'}</div>
               <div className="text-[15px] font-semibold">{p.title}</div>
             </div>
-            <div className="font-display text-5xl font-extrabold leading-none text-accent" aria-live="polite">{total.toFixed(1)}</div>
+            <div className="font-display tracking-tight text-[38px] font-extrabold leading-none text-accent" aria-live="polite">{total.toFixed(1)}</div>
           </div>
           {CATEGORIES.map((c) => (
             <div key={c.key} className="flex flex-col gap-0.5">
               <div className="flex items-baseline gap-2">
                 <label htmlFor={`cat-${c.key}`} className="flex-1 text-[15px] font-semibold">{c.label}</label>
                 <span className="text-xs text-muted">{Math.round(c.weight * 100)}%</span>
-                <span className="min-w-10 text-right font-display text-[26px] font-extrabold">{fmtCat(vals[c.key])}</span>
+                <span className="min-w-10 text-right font-display tracking-tight text-[22px] font-extrabold">{fmtCat(vals[c.key])}</span>
               </div>
               <input id={`cat-${c.key}`} type="range" min={0} max={10} step={0.5} value={vals[c.key]} onChange={(e) => set(c.key, Number(e.target.value))} />
             </div>
@@ -192,7 +193,7 @@ export function ScoreFlow(p: Props) {
           <div className="flex h-[72px] w-[72px] items-center justify-center rounded-full bg-[#1F3326] text-good">
             <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" /></svg>
           </div>
-          <div className="font-display text-[44px] font-extrabold leading-none">LOCKED IN · {total.toFixed(1)}</div>
+          <div className="font-display tracking-tight text-[34px] font-extrabold leading-none">Locked in · {total.toFixed(1)}</div>
           <p className="text-[15px] leading-relaxed text-soft">
             {p.late
               ? 'Added as a late score. It counts toward the club average now.'
@@ -201,7 +202,7 @@ export function ScoreFlow(p: Props) {
                 : "That's everyone. Head home for the reveal."}
           </p>
           {!p.late && p.waitingOn.length > 0 && <button onClick={() => setScreen('review')} className="min-h-12 rounded-2xl border border-[#3A3A45] px-6 font-semibold">Edit until the reveal</button>}
-          <Link href="/" className={p.waitingOn.length || p.late ? 'flex min-h-11 items-center text-sm font-semibold text-accent' : 'flex min-h-12 items-center rounded-2xl bg-accent px-6 font-bold text-accent-ink'}>{p.waitingOn.length || p.late ? 'Back to home' : 'See the reveal'}</Link>
+          <Link href="/" className={p.waitingOn.length || p.late ? 'flex min-h-11 items-center text-sm font-semibold text-accent' : 'flex min-h-12 items-center rounded-2xl bg-ink px-6 font-bold text-bg'}>{p.waitingOn.length || p.late ? 'Back to home' : 'See the reveal'}</Link>
         </div>
       )}
     </div>

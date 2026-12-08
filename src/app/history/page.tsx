@@ -34,7 +34,7 @@ export default async function History({ searchParams }: PageProps<'/history'>) {
     <Link
       href={v === 'public' ? '/history?view=public' : '/history'}
       aria-current={view === v ? 'page' : undefined}
-      className={`flex min-h-11 flex-1 items-center justify-center rounded-[11px] text-sm font-semibold ${view === v ? 'bg-accent text-accent-ink' : 'text-muted'}`}
+      className={`flex min-h-11 flex-1 items-center justify-center rounded-[11px] text-sm font-semibold ${view === v ? 'bg-ink text-bg' : 'text-muted'}`}
     >
       {label}
     </Link>
@@ -42,7 +42,7 @@ export default async function History({ searchParams }: PageProps<'/history'>) {
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-5">
-      <h1 className="font-display text-[44px] font-extrabold leading-none">HISTORY</h1>
+      <h1 className="font-display tracking-tight text-[34px] font-extrabold leading-none">History</h1>
       {FRIENDS_ENABLED && <div className="flex rounded-2xl bg-surface p-1">{tab('founders', 'Founders')}{tab('public', 'Public')}</div>}
       {view === 'public' && !friendScores && (
         <p className="rounded-2xl bg-surface px-4 py-3 text-[13px] leading-relaxed text-soft">No friends have scored yet, so public scores match the founders&apos; for now.</p>
@@ -68,7 +68,7 @@ export default async function History({ searchParams }: PageProps<'/history'>) {
                   {view === 'public' ? ` · ${r.publicCount} raters` : ''}
                 </div>
               </div>
-              <div className={`font-display text-[28px] font-extrabold ${i < 3 ? 'text-accent' : ''}`}>{fmtScore(score)}</div>
+              <div className={`font-display tracking-tight text-[24px] font-extrabold ${i < 3 ? 'text-accent' : ''}`}>{fmtScore(score)}</div>
             </Link>
           </li>
         ))}
@@ -112,7 +112,7 @@ export default async function History({ searchParams }: PageProps<'/history'>) {
 function Stat({ value, label, accent }: { value: string; label: string; accent?: boolean }) {
   return (
     <div className="flex-1 rounded-2xl bg-surface px-3.5 py-3">
-      <div className={`font-display text-[30px] font-extrabold ${accent ? 'text-accent' : ''}`}>{value}</div>
+      <div className={`font-display tracking-tight text-[26px] font-extrabold ${accent ? 'text-accent' : ''}`}>{value}</div>
       <div className="text-xs text-muted">{label}</div>
     </div>
   )

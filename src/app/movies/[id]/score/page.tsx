@@ -4,7 +4,7 @@ import { loadClub, myScore } from '@/lib/data'
 import { requireMember } from '@/lib/session'
 import { today, year } from '@/lib/dates'
 import { CATEGORIES, type CategoryValues } from '@/lib/scoring'
-import { posterUrl, tileColor } from '@/lib/poster'
+import { movieAccent, posterUrl, tileColor } from '@/lib/poster'
 import { ScoreFlow } from '@/components/score-flow'
 
 export const dynamic = 'force-dynamic'
@@ -33,6 +33,7 @@ export default async function ScorePage({ params }: PageProps<'/movies/[id]/scor
       subtitle={[picker && `${picker}'s pick`, year(movie.release_date)].filter(Boolean).join(' · ')}
       posterUrl={posterUrl(movie.poster_path, 'w780')}
       tile={tileColor(movie.title)}
+      accent={movieAccent(movie)}
       initial={initial}
       initialWriteup={mine?.writeup ?? ''}
       watched={!!mine?.watched_at}

@@ -55,7 +55,7 @@ export default async function Picks() {
 
   return (
     <div className="mx-auto flex max-w-xl flex-col gap-4">
-      <h1 className="font-display text-[40px] font-extrabold leading-none">YOUR {year} PICKS</h1>
+      <h1 className="font-display tracking-tight text-[32px] font-extrabold leading-none">Your {year} picks</h1>
       <PicksForm year={year} dates={dates} initial={initial} submitted={submittedIds.has(member.id)} others={others} />
     </div>
   )

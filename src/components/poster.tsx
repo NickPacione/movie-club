@@ -13,7 +13,7 @@ export function Poster({ title, path, className = '', size = 'w342', textClass =
     <div
       role="img"
       aria-label={`${title} poster`}
-      className={`flex items-end p-2 font-display font-extrabold uppercase leading-[0.95] ${textClass} ${className}`}
+      className={`flex items-end p-2 font-display tracking-tight font-extrabold leading-[1.02] ${textClass} ${className}`}
       style={{ background: tileColor(title) }}
     >
       {title}

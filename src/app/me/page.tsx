@@ -10,7 +10,7 @@ export default async function Me() {
   const m = await requireMember('/me')
   return (
     <div className="mx-auto flex max-w-sm flex-col gap-6">
-      <h1 className="font-display text-5xl font-extrabold leading-[0.95]">{m.display_name.toUpperCase()}</h1>
+      <h1 className="font-display tracking-tight text-[38px] font-extrabold leading-[1.02]">{m.display_name}</h1>
       <p className="text-sm text-muted">{m.email} · {m.role === 'founder' ? 'Founder' : 'Friend of the club'}{m.is_admin ? ' · Admin' : ''}</p>
 
       <form action={updateName} className="flex flex-col gap-2">

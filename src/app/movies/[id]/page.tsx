@@ -6,7 +6,7 @@ import { requireMember } from '@/lib/session'
 import { FRIENDS_ENABLED } from '@/lib/config'
 import { addDays, fmtDate, today, year } from '@/lib/dates'
 import { fmtScore } from '@/lib/scoring'
-import { posterUrl, tileColor } from '@/lib/poster'
+import { movieStyle, posterUrl, tileColor } from '@/lib/poster'
 import { rankings, revealDataFor } from '@/lib/reveal-data'
 import { ReplayReveal } from '@/components/replay-reveal'
 
@@ -40,15 +40,15 @@ export default async function MoviePage({ params }: PageProps<'/movies/[id]'>) {
   const poster = posterUrl(movie.poster_path, 'w780')
 
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-5">
+    <div className="mx-auto flex max-w-2xl flex-col gap-5" style={movieStyle(movie)}>
       <div className="relative -mx-5 -mt-5 flex min-h-[260px] flex-col justify-end gap-1.5 overflow-hidden px-5 pt-16 pb-6 md:mx-0 md:mt-0 md:rounded-3xl" style={{ background: tileColor(movie.title) }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {poster && <img src={poster} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover opacity-50" />}
         <div className="absolute inset-0 bg-gradient-to-t from-bg via-bg/30 to-transparent" />
         <div className="relative text-xs font-semibold tracking-wider text-soft">
-          {picker ? `${picker.display_name.toUpperCase()}'S PICK · ` : ''}{fmtDate(movie.starts_on).toUpperCase()}
+          {picker ? `${picker.display_name}'s pick · ` : ''}{fmtDate(movie.starts_on)}
         </div>
-        <h1 className="relative font-display text-[52px] font-extrabold uppercase leading-[0.95]">{movie.title}</h1>
+        <h1 className="relative font-display tracking-tight text-[38px] font-extrabold leading-[1.02]">{movie.title}</h1>
         <div className="relative text-sm text-soft">
           {[year(movie.release_date), movie.runtime_minutes && `${movie.runtime_minutes} min`, movie.genre].filter(Boolean).join(' · ')}
           {movie.wikipedia_url && (
@@ -66,7 +66,7 @@ export default async function MoviePage({ params }: PageProps<'/movies/[id]'>) {
             {' '}{r.founderSubmitted} of {club.founders.length} founders have scored.
           </p>
           {member && (
-            <Link href={`/movies/${movie.id}/score`} className="flex min-h-12 items-center justify-center rounded-2xl bg-accent font-bold text-accent-ink">
+            <Link href={`/movies/${movie.id}/score`} className="flex min-h-12 items-center justify-center rounded-2xl bg-ink font-bold text-bg">
               {mine?.submitted_at ? `Edit your score · ${fmtScore(mine.weighted)}` : 'Score it'}
             </Link>
           )}
@@ -76,14 +76,14 @@ export default async function MoviePage({ params }: PageProps<'/movies/[id]'>) {
       {r.revealed && (
         <>
           <div className="flex gap-2.5">
-            <div className="flex-[1.3] rounded-2xl border border-[#3A2F1C] bg-[#1A160F] px-4 py-3.5">
-              <div className="label text-[#D8C7A4]">Founders</div>
-              <div className="font-display text-[56px] font-extrabold leading-none text-accent">{fmtScore(r.founderAvg)}</div>
-              <div className="text-xs text-[#D8C7A4]">{rank >= 0 ? `#${rank + 1} of ${ranked.length} all time` : 'No founder scores'}</div>
+            <div className="flex-[1.3] rounded-2xl border border-line bg-surface px-4 py-3.5">
+              <div className="label text-muted">Founders</div>
+              <div className="font-display tracking-tight text-[44px] font-extrabold leading-none text-accent">{fmtScore(r.founderAvg)}</div>
+              <div className="text-xs text-muted">{rank >= 0 ? `#${rank + 1} of ${ranked.length} all time` : 'No founder scores'}</div>
             </div>
             {FRIENDS_ENABLED && <div className="flex-1 rounded-2xl bg-surface px-4 py-3.5">
               <div className="label">Public</div>
-              <div className="font-display text-[56px] font-extrabold leading-none">{fmtScore(r.publicAvg)}</div>
+              <div className="font-display tracking-tight text-[44px] font-extrabold leading-none">{fmtScore(r.publicAvg)}</div>
               <div className="text-xs text-muted">{r.publicCount} rater{r.publicCount === 1 ? '' : 's'}</div>
             </div>}
           </div>
@@ -93,14 +93,14 @@ export default async function MoviePage({ params }: PageProps<'/movies/[id]'>) {
               {r.founderScores.map(({ member: f, score }) => (
                 <div key={f.id} className="flex-1 rounded-2xl bg-surface p-3 text-center">
                   <div className="text-sm font-bold" style={{ color: f.color ?? undefined }}>{f.display_name}</div>
-                  <div className="font-display text-[32px] font-extrabold">{fmtScore(score.weighted)}</div>
-                  {score.is_late && <div className="text-[11px] font-semibold text-muted">LATE</div>}
+                  <div className="font-display tracking-tight text-[28px] font-extrabold">{fmtScore(score.weighted)}</div>
+                  {score.is_late && <div className="text-[11px] font-semibold text-muted">Late</div>}
                 </div>
               ))}
               {club.founders.filter((f) => !r.founderScores.some((x) => x.member.id === f.id)).map((f) => (
                 <div key={f.id} className="flex-1 rounded-2xl border border-dashed border-line p-3 text-center">
                   <div className="text-sm font-bold" style={{ color: f.color ?? undefined }}>{f.display_name}</div>
-                  <div className="font-display text-[32px] font-extrabold text-faint">—</div>
+                  <div className="font-display tracking-tight text-[28px] font-extrabold text-faint">—</div>
                 </div>
               ))}
             </div>
@@ -143,7 +143,7 @@ export default async function MoviePage({ params }: PageProps<'/movies/[id]'>) {
                 <article key={m.id} className="flex flex-col gap-2 rounded-2xl bg-surface p-4">
                   <div className="flex items-baseline justify-between">
                     <span className="font-bold" style={{ color: m.color ?? undefined }}>{m.display_name}</span>
-                    <span className="font-display text-xl font-extrabold">{fmtScore(s.weighted)}</span>
+                    <span className="font-display tracking-tight text-xl font-extrabold">{fmtScore(s.weighted)}</span>
                   </div>
                   <p className="whitespace-pre-line text-[15px] leading-relaxed text-soft">{s.writeup}</p>
                 </article>

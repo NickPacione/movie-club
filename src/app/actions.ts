@@ -8,7 +8,7 @@ import { getMember } from '@/lib/session'
 import { CATEGORIES, clampScore, WRITEUP_MAX, type CategoryValues } from '@/lib/scoring'
 import { createSlateIfReady, revealIfAllFoundersIn } from '@/lib/reveal'
 import { today } from '@/lib/dates'
-import { movieDetails, searchMovies } from '@/lib/tmdb'
+import { movieDetails, posterAccent, searchMovies } from '@/lib/tmdb'
 import { FRIENDS_ENABLED } from '@/lib/config'
 import { siteUrl } from '@/lib/email'
 
@@ -308,13 +308,20 @@ export async function updateMovie(form: FormData) {
   revalidatePath('/', 'layout')
 }
 
-/** Finds TMDB ids and posters for movies that don't have them yet (title + release year match). */
+/** Finds TMDB posters (title + release year match) and poster colours for movies missing either. */
 export async function backfillPosters(): Promise<void> {
   await mustAdmin()
-  const { data } = await db().from('movies').select('id,title,release_date,tmdb_id,wikipedia_url').is('poster_path', null)
+  const { data } = await db().from('movies').select('id,title,release_date,tmdb_id,wikipedia_url,poster_path,accent_color').or('poster_path.is.null,accent_color.is.null')
   let n = 0
   for (const m of data ?? []) {
     try {
+      if (m.poster_path) {
+        // Poster already there: just pick its colour
+        const accent = await posterAccent(m.poster_path)
+        if (accent) await db().from('movies').update({ accent_color: accent }).eq('id', m.id)
+        n++
+        continue
+      }
       let id = m.tmdb_id as number | null
       if (!id) {
         const hits = await searchMovies(m.title)
@@ -326,7 +333,12 @@ export async function backfillPosters(): Promise<void> {
       const d = await movieDetails(id)
       await db()
         .from('movies')
-        .update({ tmdb_id: id, poster_path: d.poster_path, ...(m.wikipedia_url ? {} : { wikipedia_url: d.wikipedia_url }) })
+        .update({
+          tmdb_id: id,
+          poster_path: d.poster_path,
+          accent_color: d.poster_path ? await posterAccent(d.poster_path).catch(() => null) : null,
+          ...(m.wikipedia_url ? {} : { wikipedia_url: d.wikipedia_url }),
+        })
         .eq('id', m.id)
       n++
     } catch (e) {

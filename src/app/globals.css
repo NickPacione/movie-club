@@ -1,18 +1,20 @@
 @import "tailwindcss";
 
-@theme {
-  --color-bg: #0b0b0e;
-  --color-surface: #17171c;
-  --color-surface-2: #22222a;
-  --color-line: #24242c;
-  --color-ink: #f4f1ec;
-  --color-soft: #d8d2c6;
-  --color-muted: #a09da8;
-  --color-faint: #8e8b96;
-  --color-accent: #ffb547;
-  --color-accent-ink: #1a1206;
-  --color-good: #7bd39a;
-  --font-display: var(--font-big-shoulders), "Arial Narrow", sans-serif;
+/* "Projection": neutral warm greys. The only colour is each movie's own, taken from its poster
+   and set as --movie on the screens about that movie (see movieAccent in src/lib/poster.ts). */
+@theme inline {
+  --color-bg: #121110;
+  --color-surface: #1f1e1c;
+  --color-surface-2: #2a2826;
+  --color-line: #2e2c29;
+  --color-ink: #ede8df;
+  --color-soft: #cfc9be;
+  --color-muted: #9a958c;
+  --color-faint: #8a857c;
+  --color-accent: var(--movie, #ede8df);
+  --color-accent-ink: #121110;
+  --color-good: #8fc79f;
+  --font-display: var(--font-inter-tight), system-ui, sans-serif;
   --font-sans: var(--font-inter), system-ui, sans-serif;
 }
 
@@ -28,15 +30,13 @@ body {
 }
 
 .label {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
   color: var(--color-muted);
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-accent);
+  outline: 2px solid var(--movie, #ede8df);
   outline-offset: 2px;
 }
 
@@ -56,10 +56,10 @@ input[type="range"] {
 input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: var(--color-surface-2); }
 input[type="range"]::-webkit-slider-thumb {
   -webkit-appearance: none; width: 28px; height: 28px; border-radius: 14px;
-  background: var(--color-accent); margin-top: -11px; border: 3px solid var(--color-bg);
+  background: var(--movie, #ede8df); margin-top: -11px; border: 3px solid var(--color-bg);
 }
 input[type="range"]::-moz-range-track { height: 6px; border-radius: 3px; background: var(--color-surface-2); }
-input[type="range"]::-moz-range-thumb { width: 24px; height: 24px; border-radius: 14px; background: var(--color-accent); border: 3px solid var(--color-bg); }
+input[type="range"]::-moz-range-thumb { width: 24px; height: 24px; border-radius: 14px; background: var(--movie, #ede8df); border: 3px solid var(--color-bg); }
 input[type="range"].big { height: 48px; }
 input[type="range"].big::-webkit-slider-runnable-track { height: 10px; border-radius: 5px; }
 input[type="range"].big::-webkit-slider-thumb { width: 38px; height: 38px; border-radius: 19px; margin-top: -14px; }
@@ -68,13 +68,13 @@ input[type="range"].big::-webkit-slider-thumb { width: 38px; height: 38px; borde
 @keyframes rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
 .rise { animation: rise 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 @keyframes glow {
-  0% { text-shadow: 0 0 0 rgba(255, 181, 71, 0); }
-  50% { text-shadow: 0 0 44px rgba(255, 181, 71, 0.55); }
-  100% { text-shadow: 0 0 18px rgba(255, 181, 71, 0.25); }
+  0% { text-shadow: 0 0 0 transparent; }
+  50% { text-shadow: 0 0 40px color-mix(in srgb, var(--movie, #ede8df) 55%, transparent); }
+  100% { text-shadow: 0 0 16px color-mix(in srgb, var(--movie, #ede8df) 25%, transparent); }
 }
 .glow { animation: glow 1.6s ease-out forwards; }
-.curtain { background: repeating-linear-gradient(90deg, #2a1212 0 18px, #3a1a18 18px 30px, #2a1212 30px 44px); }
-.card-back { background: repeating-linear-gradient(45deg, #2a2110 0 8px, #33280f 8px 16px); }
+.curtain { background: repeating-linear-gradient(90deg, #1b1a19 0 18px, #262422 18px 30px, #1b1a19 30px 44px); }
+.card-back { background: repeating-linear-gradient(45deg, #1f1e1c 0 8px, #262422 8px 16px); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }

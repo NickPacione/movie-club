@@ -26,7 +26,7 @@ export default async function Admin({ searchParams }: PageProps<'/admin'>) {
   ])
   const years = [...new Set(club.movies.map((m) => m.slate_year))].sort()
   const year = years.includes(Number(sp.year)) ? Number(sp.year) : latest
-  const missingPosters = club.movies.filter((m) => !m.poster_path).length
+  const missingPosters = club.movies.filter((m) => !m.poster_path || !m.accent_color).length
 
   // How long one round trip from the server to the database takes (should be well under 50 ms)
   const dbMs = await timeDbRoundTrip()
@@ -58,7 +58,7 @@ export default async function Admin({ searchParams }: PageProps<'/admin'>) {
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-8">
-      <h1 className="font-display text-5xl font-extrabold leading-none">ADMIN</h1>
+      <h1 className="font-display tracking-tight text-[38px] font-extrabold leading-none">Admin</h1>
 
       <section className="flex flex-col gap-2">
         <h2 className="label">System check</h2>
@@ -89,7 +89,7 @@ export default async function Admin({ searchParams }: PageProps<'/admin'>) {
         <form action={createInvite} className="flex flex-wrap gap-2">
           <input name="code" placeholder="Code (blank = random)" className={`${input} flex-1 uppercase`} aria-label="Invite code" />
           <input name="max_uses" type="number" min={1} defaultValue={25} className={`${input} w-24`} aria-label="Max uses" />
-          <button className="min-h-11 rounded-xl bg-accent px-4 font-bold text-accent-ink">Create</button>
+          <button className="min-h-11 rounded-xl bg-ink px-4 font-bold text-bg">Create</button>
         </form>
         {(invites ?? []).map((iv) => (
           <div key={iv.code} className="flex items-center justify-between rounded-xl bg-surface px-4 py-2.5">
@@ -107,7 +107,7 @@ export default async function Admin({ searchParams }: PageProps<'/admin'>) {
       <section className="flex flex-col gap-3">
         <h2 className="label">Posters</h2>
         <form action={backfillPosters} className="flex items-center justify-between gap-3 rounded-xl bg-surface px-4 py-3">
-          <span className="text-sm text-soft">{missingPosters} movie{missingPosters === 1 ? '' : 's'} without a TMDB poster</span>
+          <span className="text-sm text-soft">{missingPosters} movie{missingPosters === 1 ? '' : 's'} missing a poster or colour</span>
           <button className="min-h-11 rounded-xl bg-surface-2 px-4 text-sm font-semibold">Fetch from TMDB</button>
         </form>
       </section>
@@ -144,7 +144,7 @@ export default async function Admin({ searchParams }: PageProps<'/admin'>) {
               <Field label="Release date" name="release_date" value={m.release_date ?? ''} type="date" />
               <Field label="TMDB id" name="tmdb_id" value={m.tmdb_id?.toString() ?? ''} />
               <Field label="Wikipedia link" name="wikipedia_url" value={m.wikipedia_url ?? ''} wide />
-              <button className="col-span-2 min-h-11 rounded-xl bg-accent font-bold text-accent-ink">Save</button>
+              <button className="col-span-2 min-h-11 rounded-xl bg-ink font-bold text-bg">Save</button>
             </form>
           </details>
         ))}

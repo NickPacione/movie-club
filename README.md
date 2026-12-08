@@ -37,7 +37,7 @@ Once you have a domain you can switch to a provider like Resend or Brevo by chan
 
 ### 3. Supabase (database and login)
 1. Create a project at [supabase.com](https://supabase.com). Pick the region closest to Toronto (e.g. `us-east-1` or `ca-central-1`).
-2. **SQL Editor → New query**: paste all of `supabase/migrations/0001_init.sql`, then run it.
+2. **SQL Editor → New query**: run each file in `supabase/migrations/` in order (`0001_init.sql`, then `0002_accent_color.sql`).
 3. Open `supabase/seed.sql` and **replace the three example emails** near the top with your real ones, all lowercase. Paste the file into a new query and run it. This loads all 48 movies and every historical score.
 4. **Create the founders' logins** under **Authentication → Users → Add user → Create new user**: for each founder, use the same lowercase email as in `members`, choose a password, and tick **Auto Confirm User**. No emails are sent. Everyone can change their password later on their account page.
 5. **Turn off public sign-ups** under **Authentication → Sign In / Providers**: switch off **Allow new users to sign up**, but keep the Email provider enabled.
@@ -50,7 +50,7 @@ Once you have a domain you can switch to a provider like Resend or Brevo by chan
 
 ### 5. First run
 1. Open the site, tap **Sign in**, and use the email and password you created in Supabase.
-2. Go to **Admin → Fetch from TMDB** to pull posters for all 48 movies.
+2. Go to **Admin → Fetch from TMDB** to pull posters for all 48 movies. This also picks each movie's colour from its poster.
 3. On your phone: **Share → Add to Home Screen**.
 
 ---

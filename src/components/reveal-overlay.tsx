@@ -11,6 +11,7 @@ export type RevealData = {
   founders: { name: string; color: string; score: number }[]
   club: number | null
   rankNote: string | null
+  accent: string
 }
 
 /** Curtain-up reveal of a movie's club score. Plays once per person; can be replayed from the movie page. */
@@ -51,10 +52,10 @@ export function RevealOverlay({ data, onClose, markSeen = true }: { data: Reveal
   const close = () => { setClosed(true); onClose?.() }
 
   return (
-    <div role="dialog" aria-modal="true" aria-label={`Score reveal: ${data.title}`} className="fixed inset-0 z-50 overflow-hidden bg-bg">
+    <div role="dialog" aria-modal="true" aria-label={`Score reveal: ${data.title}`} className="fixed inset-0 z-50 overflow-hidden bg-bg" style={{ '--movie': data.accent } as React.CSSProperties}>
       <div className="mx-auto flex h-full max-w-md flex-col items-center gap-5 px-6 pt-[calc(56px+env(safe-area-inset-top))] pb-[calc(32px+env(safe-area-inset-bottom))] text-center">
-        <div className="label tracking-[0.18em]">The club has spoken</div>
-        <h2 className="font-display text-[56px] font-extrabold uppercase leading-[0.92]">{data.title}</h2>
+        <div className="label">The club has spoken</div>
+        <h2 className="font-display tracking-tight text-[44px] font-extrabold leading-[1.02]">{data.title}</h2>
         <div className="-mt-2 text-sm text-muted">{data.subtitle}</div>
         <div className="flex w-full gap-2.5">
           {order.map((f, i) => (
@@ -64,13 +65,13 @@ export function RevealOverlay({ data, onClose, markSeen = true }: { data: Reveal
               style={{ opacity: shown > i ? 1 : 0, transform: shown > i ? 'none' : 'translateY(24px)' }}
             >
               <div className="text-sm font-bold" style={{ color: f.color }}>{f.name}</div>
-              <div className="font-display text-4xl font-extrabold">{f.score.toFixed(1)}</div>
+              <div className="font-display tracking-tight text-[32px] font-extrabold">{f.score.toFixed(1)}</div>
             </div>
           ))}
         </div>
         <div className="flex flex-col items-center gap-1.5 transition-opacity" style={{ opacity: count === null ? 0 : 1 }}>
-          <div className="label text-[#D8C7A4] tracking-[0.18em]">Club score</div>
-          <div className={`font-display text-[132px] font-extrabold leading-[0.9] text-accent ${done ? 'glow' : ''}`}>{(count ?? 0).toFixed(1)}</div>
+          <div className="label text-muted">Club score</div>
+          <div className={`font-display tracking-tight text-[112px] font-extrabold leading-none text-accent ${done ? 'glow' : ''}`}>{(count ?? 0).toFixed(1)}</div>
         </div>
         {data.rankNote && (
           <div className="rounded-full bg-accent px-4 py-2 text-sm font-bold text-accent-ink transition-all duration-500" style={{ opacity: done ? 1 : 0, transform: done ? 'scale(1)' : 'scale(0.8)' }}>
@@ -92,11 +93,11 @@ export function RevealOverlay({ data, onClose, markSeen = true }: { data: Reveal
       {!open && (
         <div className="absolute inset-0 flex items-center justify-center p-8">
           <div className="flex flex-col items-center gap-3.5 rounded-3xl bg-bg/85 px-6 py-7 text-center">
-            <div className="label text-[#D8C7A4] tracking-[0.18em]">
+            <div className="label text-muted">
               {data.founders.length === 3 ? 'All three scores are in' : 'The window has closed'}
             </div>
-            <div className="font-display text-[40px] font-extrabold uppercase leading-[0.95]">{data.title}</div>
-            <button onClick={start} className="min-h-[52px] rounded-full bg-accent px-8 font-bold text-accent-ink">Reveal the score</button>
+            <div className="font-display tracking-tight text-[32px] font-extrabold leading-[1.02]">{data.title}</div>
+            <button onClick={start} className="min-h-[52px] rounded-full bg-ink px-8 font-bold text-bg">Reveal the score</button>
             <button onClick={close} className="min-h-11 text-sm text-muted">Later</button>
           </div>
         </div>

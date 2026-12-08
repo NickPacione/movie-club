@@ -23,7 +23,7 @@ export function LoginForm({ next }: { next: string }) {
         <input name="password" type="password" autoComplete="current-password" required className={input} />
       </label>
       {state.error && <p role="alert" className="text-sm text-[#FFB4A8]">{state.error}</p>}
-      <button disabled={pending} className="min-h-14 rounded-2xl bg-accent text-[17px] font-bold text-accent-ink disabled:opacity-60">
+      <button disabled={pending} className="min-h-14 rounded-2xl bg-ink text-[17px] font-bold text-bg disabled:opacity-60">
         {pending ? 'Signing in…' : 'Sign in'}
       </button>
       <p className="text-center text-xs text-muted">Founders only for now. Ask Nick if you need your login.</p>

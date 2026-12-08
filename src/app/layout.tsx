@@ -7,11 +7,9 @@ import { NavLinks } from '@/components/nav'
 
 // Fonts are bundled from npm (@fontsource) so builds never depend on Google Fonts being reachable.
 const display = localFont({
-  src: [
-    { path: '../../node_modules/@fontsource/big-shoulders/files/big-shoulders-latin-600-normal.woff2', weight: '600' },
-    { path: '../../node_modules/@fontsource/big-shoulders/files/big-shoulders-latin-800-normal.woff2', weight: '800' },
-  ],
-  variable: '--font-big-shoulders',
+  src: '../../node_modules/@fontsource-variable/inter-tight/files/inter-tight-latin-wght-normal.woff2',
+  weight: '100 900',
+  variable: '--font-inter-tight',
   display: 'swap',
 })
 const inter = localFont({
@@ -30,7 +28,7 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  themeColor: '#0b0b0e',
+  themeColor: '#121110',
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
@@ -43,8 +41,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body className="antialiased">
         <header className="sticky top-0 z-30 border-b border-line/60 bg-bg/85 backdrop-blur-md pt-[env(safe-area-inset-top)]">
           <div className="mx-auto flex h-14 max-w-5xl items-center gap-6 px-5">
-            <Link href="/" className="font-display text-[26px] font-extrabold tracking-[0.12em] text-accent">
-              {CLUB.toUpperCase()}
+            <Link href="/" className="font-display text-[19px] font-extrabold tracking-tight text-ink">
+              {CLUB}
             </Link>
             {member && (
               <nav aria-label="Main" className="hidden flex-1 md:block">

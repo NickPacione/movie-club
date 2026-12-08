@@ -36,24 +36,24 @@ export function SlateList({ year, tiles, intro, replayable }: { year: number; ti
           const on = i < n
           return (
             <li key={t.id} className="relative h-[62px]">
-              <div aria-hidden="true" className="card-back absolute inset-0 flex items-center justify-center rounded-2xl font-display text-2xl font-extrabold text-[#6B5524] transition-opacity duration-300" style={{ opacity: on ? 0 : 1 }}>?</div>
+              <div aria-hidden="true" className="card-back absolute inset-0 flex items-center justify-center rounded-2xl font-display tracking-tight text-[22px] font-extrabold text-[#6B5524] transition-opacity duration-300" style={{ opacity: on ? 0 : 1 }}>?</div>
               <Link
                 href={`/movies/${t.id}`}
                 tabIndex={on ? 0 : -1}
                 aria-hidden={!on}
-                className={`absolute inset-0 flex items-center gap-3.5 rounded-2xl px-3.5 transition-all duration-500 ${t.current ? 'bg-[#1A160F] ring-1 ring-[#3A2F1C]' : 'bg-surface'}`}
+                className={`absolute inset-0 flex items-center gap-3.5 rounded-2xl px-3.5 transition-all duration-500 ${t.current ? 'bg-surface ring-1 ring-line' : 'bg-surface'}`}
                 style={{ opacity: on ? 1 : 0, transform: on ? 'none' : 'scale(0.92) translateY(8px)' }}
               >
                 <div className="w-11 flex-none text-center">
                   <div className="text-[11px] font-bold tracking-wider text-muted">{t.mon}</div>
-                  <div className="font-display text-2xl font-extrabold leading-none">{t.day}</div>
+                  <div className="font-display tracking-tight text-[22px] font-extrabold leading-none">{t.day}</div>
                 </div>
                 <div className="h-[34px] w-[3px] flex-none rounded" style={{ background: t.color }} />
                 <div className="min-w-0 flex-1">
                   <div className={`truncate text-[15px] font-semibold ${t.past && !t.current ? 'text-soft' : ''}`}>{t.title}</div>
                   <div className="text-xs font-semibold" style={{ color: t.color }}>{t.current ? 'Now showing · ' : ''}{t.by}&apos;s pick</div>
                 </div>
-                {t.score && <div className="font-display text-xl font-extrabold text-muted">{t.score}</div>}
+                {t.score && <div className="font-display tracking-tight text-xl font-extrabold text-muted">{t.score}</div>}
               </Link>
             </li>
           )
@@ -61,11 +61,11 @@ export function SlateList({ year, tiles, intro, replayable }: { year: number; ti
       </ol>
       {!started && (
         <div className="fixed inset-0 z-40 flex items-center justify-center bg-bg/80 p-7 backdrop-blur-sm">
-          <div className="flex max-w-sm flex-col items-center gap-3.5 rounded-3xl border border-[#3A2F1C] bg-surface px-6 py-7 text-center">
-            <div className="label text-[#D8C7A4] tracking-[0.18em]">All picks are in</div>
-            <div className="font-display text-[40px] font-extrabold leading-[0.95]">{tiles.length} MOVIES.<br />ONE YEAR.</div>
+          <div className="flex max-w-sm flex-col items-center gap-3.5 rounded-3xl border border-line bg-surface px-6 py-7 text-center">
+            <div className="label text-muted">All picks are in</div>
+            <div className="font-display tracking-tight text-[32px] font-extrabold leading-[1.02]">{tiles.length} movies.<br />One year.</div>
             <p className="text-sm leading-relaxed text-muted">The founders have locked in their picks for {year}. See what&apos;s coming.</p>
-            <button onClick={run} className="min-h-[52px] rounded-full bg-accent px-8 font-bold text-accent-ink">Reveal the slate</button>
+            <button onClick={run} className="min-h-[52px] rounded-full bg-ink px-8 font-bold text-bg">Reveal the slate</button>
           </div>
         </div>
       )}

@@ -24,6 +24,7 @@ export type Movie = {
   genre: string | null
   tmdb_id: number | null
   poster_path: string | null
+  accent_color: string | null
   wikipedia_url: string | null
   picked_by: string | null
   starts_on: string

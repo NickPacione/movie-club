@@ -6,6 +6,7 @@ import { CLUB_TAG } from './data'
 const refreshClub = () => revalidateTag(CLUB_TAG, { expire: 0 })
 import { emailScoreReady, emailSlateReady } from './email'
 import { founderSlots, today } from './dates'
+import { posterAccent } from './tmdb'
 
 /** Reveals a movie once (the update only succeeds while revealed_at is still empty) and emails the founders. */
 async function reveal(movieId: string, reason: 'all_founders' | 'window_closed') {
@@ -75,7 +76,10 @@ export async function createSlateIfReady(year: number) {
         slate_year: year,
       }))
   })
-  const { error } = await db().from('movies').upsert(rows, { onConflict: 'starts_on' })
+  const withColours = await Promise.all(
+    rows.map(async (r) => ({ ...r, accent_color: r.poster_path ? await posterAccent(r.poster_path).catch(() => null) : null })),
+  )
+  const { error } = await db().from('movies').upsert(withColours, { onConflict: 'starts_on' })
   if (error) throw error
   await db().from('slates').upsert({ slate_year: year, revealed_at: new Date().toISOString() })
   refreshClub()
