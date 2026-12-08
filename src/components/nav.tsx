@@ -20,6 +20,7 @@ export function NavLinks({ variant }: { variant: 'tabs' | 'top' }) {
           <li key={i.href}>
             <Link
               href={i.href}
+              prefetch={true}
               aria-current={active(i.href) ? 'page' : undefined}
               className={`flex min-h-10 items-center rounded-full px-4 text-sm font-semibold ${active(i.href) ? 'bg-surface-2 text-ink' : 'text-muted hover:text-ink'}`}
             >
@@ -36,6 +37,7 @@ export function NavLinks({ variant }: { variant: 'tabs' | 'top' }) {
         <li key={i.href}>
           <Link
             href={i.href}
+            prefetch={true}
             aria-current={active(i.href) ? 'page' : undefined}
             className={`flex min-h-11 w-[72px] flex-col items-center gap-1 text-[11px] ${active(i.href) ? 'font-semibold text-accent' : 'font-medium text-faint'}`}
           >

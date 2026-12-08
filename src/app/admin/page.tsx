@@ -42,7 +42,7 @@ export default async function Admin({ searchParams }: PageProps<'/admin'>) {
   }
   const checks = [
     { name: 'Database (Supabase)', ok: club.movies.length > 0, note: `${club.movies.length} movies, ${club.scores.length} scores, ${club.members.length} members` },
-    { name: 'Server ↔ database distance', ok: dbMs < 80, note: `${dbMs} ms per round trip. ${dbMs < 80 ? 'Good.' : 'High: the Vercel region and Supabase region are probably far apart.'} Vercel region: ${process.env.VERCEL_REGION ?? 'unknown'}` },
+    { name: 'Server ↔ database distance', ok: dbMs < 40, note: `${dbMs} ms per round trip. ${dbMs < 40 ? 'Good.' : 'High: the Vercel region and Supabase region are probably far apart.'} Vercel region: ${process.env.VERCEL_REGION ?? 'unknown'}` },
     {
       name: 'Sign-in check',
       ok: auth.local,
@@ -171,6 +171,7 @@ function Field({ label, name, value, type = 'text', wide }: { label: string; nam
 }
 
 async function timeDbRoundTrip() {
+  await db().from('slates').select('slate_year').limit(1) // warm up: the first call also sets up the connection
   const t0 = performance.now()
   await db().from('slates').select('slate_year').limit(1)
   return Math.round(performance.now() - t0)
