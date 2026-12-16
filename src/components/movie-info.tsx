@@ -15,8 +15,7 @@ type Basics = {
 }
 
 /**
- * Wraps the Now Showing poster: tapping it slides up a spoiler-light "About this movie" sheet
- * over the current page: Wikipedia link, tagline, synopsis, director and cast, rating.
+ * Wraps a movie's poster: tapping it opens a floating, spoiler-light "About this movie" card. Closes with ✕ or a tap outside.
  */
 export function MovieInfoTrigger({ basics, info, children, className = 'w-full' }: { basics: Basics; info: Info | null; children: React.ReactNode; className?: string }) {
   const [open, setOpen] = useState(false)
@@ -55,20 +54,22 @@ function MovieInfoSheet({ basics: b, info, onClose }: { basics: Basics; info: In
   const wiki = info?.wikipedia_url ?? b.wikipedia
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center md:items-center" style={{ '--movie': b.accent } as React.CSSProperties}>
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center px-4 pt-[calc(16px+env(safe-area-inset-top))] pb-[calc(16px+env(safe-area-inset-bottom))]"
+      style={{ '--movie': b.accent } as React.CSSProperties}
+    >
       <button aria-label="Close" tabIndex={-1} onClick={onClose} className="absolute inset-0 bg-black/65" />
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="movie-info-title"
-        className="rise relative flex max-h-[88dvh] w-full flex-col overflow-hidden rounded-t-3xl bg-surface md:max-w-lg md:rounded-3xl"
+        className="pop-modal relative flex max-h-[min(80dvh,720px)] w-full max-w-lg flex-col overflow-hidden rounded-3xl bg-surface shadow-[0_24px_80px_rgba(0,0,0,0.6)]"
       >
-        <div className="flex-none px-5 pt-3 md:hidden" aria-hidden="true"><div className="mx-auto h-1 w-10 rounded-full bg-[#3A3835]" /></div>
         <button ref={closeRef} onClick={onClose} aria-label="Close" className="absolute top-3 right-3 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-surface-2">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
         </button>
 
-        <div className="overflow-y-auto overscroll-contain px-5 pt-4 pb-[calc(24px+env(safe-area-inset-bottom))]">
+        <div className="overflow-y-auto overscroll-contain px-5 pt-5 pb-6">
           <div className="flex gap-4 pr-10">
             {b.poster ? (
               // eslint-disable-next-line @next/next/no-img-element

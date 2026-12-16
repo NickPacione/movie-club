@@ -87,3 +87,7 @@ input[type="range"].big::-webkit-slider-thumb { width: 38px; height: 38px; borde
   100% { opacity: 1; transform: none; }
 }
 .pop-card { animation: pop-card 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+
+/* Floating modal entrance */
+@keyframes pop-modal { from { opacity: 0; transform: translateY(12px) scale(0.97); } to { opacity: 1; transform: none; } }
+.pop-modal { animation: pop-modal 0.25s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
