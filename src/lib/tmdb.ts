@@ -103,14 +103,12 @@ function hslToHex(h: number, s: number, l: number) {
   return `#${f(0)}${f(8)}${f(4)}`
 }
 
-export type Provider = { name: string; logo: string | null }
 export type MovieInfo = {
   overview: string | null
   tagline: string | null
   director: string | null
   cast: string[]
   certification: string | null
-  watch: { stream: Provider[]; rent: Provider[]; buy: Provider[]; link: string | null }
   wikipedia_url: string | null
 }
 
@@ -119,25 +117,15 @@ type InfoResponse = {
   tagline: string | null
   credits?: { cast: { name: string; order: number }[]; crew: { name: string; job: string }[] }
   release_dates?: { results: { iso_3166_1: string; release_dates: { certification: string }[] }[] }
-  'watch/providers'?: {
-    results: Record<string, { link?: string; flatrate?: P[]; rent?: P[]; buy?: P[] }>
-  }
   external_ids?: { wikidata_id: string | null }
 }
-type P = { provider_name: string; logo_path: string | null; display_priority: number }
 
 /**
  * Spoiler-light context for a movie: TMDB's short synopsis and tagline, director and top cast,
- * rating, and where to watch it in Canada. Cached for a day.
+ * and rating. Cached for a day.
  */
 export async function movieInfo(tmdbId: number, knownWikipedia: string | null): Promise<MovieInfo> {
-  const d = await tmdb<InfoResponse>(`/movie/${tmdbId}`, { append_to_response: 'credits,release_dates,watch/providers,external_ids' })
-  const providers = (list?: P[]) =>
-    (list ?? [])
-      .sort((a, b) => a.display_priority - b.display_priority)
-      .slice(0, 4)
-      .map((p) => ({ name: p.provider_name, logo: p.logo_path ? `https://image.tmdb.org/t/p/w92${p.logo_path}` : null }))
-  const ca = d['watch/providers']?.results?.CA
+  const d = await tmdb<InfoResponse>(`/movie/${tmdbId}`, { append_to_response: 'credits,release_dates,external_ids' })
   const cert =
     d.release_dates?.results.find((r) => r.iso_3166_1 === 'CA')?.release_dates.find((x) => x.certification)?.certification ??
     d.release_dates?.results.find((r) => r.iso_3166_1 === 'US')?.release_dates.find((x) => x.certification)?.certification ??
@@ -159,7 +147,6 @@ export async function movieInfo(tmdbId: number, knownWikipedia: string | null): 
     director: d.credits?.crew.find((c) => c.job === 'Director')?.name ?? null,
     cast: (d.credits?.cast ?? []).sort((a, b) => a.order - b.order).slice(0, 4).map((c) => c.name),
     certification: cert,
-    watch: { stream: providers(ca?.flatrate), rent: providers(ca?.rent), buy: providers(ca?.buy), link: ca?.link ?? null },
     wikipedia_url,
   }
 }

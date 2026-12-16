@@ -6,10 +6,12 @@ import { requireMember } from '@/lib/session'
 import { FRIENDS_ENABLED } from '@/lib/config'
 import { addDays, fmtDate, today, year } from '@/lib/dates'
 import { fmtScore } from '@/lib/scoring'
-import { movieStyle, posterUrl, tileColor } from '@/lib/poster'
+import { movieAccent, movieStyle, posterUrl, tileColor } from '@/lib/poster'
 import { rankings, revealDataFor } from '@/lib/reveal-data'
 import { ReplayReveal } from '@/components/replay-reveal'
 import { firstName } from '@/lib/names'
+import { MovieInfoTrigger } from '@/components/movie-info'
+import { movieInfo } from '@/lib/tmdb'
 
 export const dynamic = 'force-dynamic'
 
@@ -39,24 +41,39 @@ export default async function MoviePage({ params }: PageProps<'/movies/[id]'>) {
         .sort((a, b) => (a.m.role === b.m.role ? 0 : a.m.role === 'founder' ? -1 : 1))
     : []
   const poster = posterUrl(movie.poster_path, 'w780')
+  // Spoiler-light details for the "About" sheet (cached for a day; the page still works if TMDB is down)
+  const info = movie.tmdb_id ? await movieInfo(movie.tmdb_id, movie.wikipedia_url).catch(() => null) : null
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-5" style={movieStyle(movie)}>
-      <div className="relative -mx-5 -mt-5 flex min-h-[260px] flex-col justify-end gap-1.5 overflow-hidden px-5 pt-16 pb-6 md:mx-0 md:mt-0 md:rounded-3xl" style={{ background: tileColor(movie.title) }}>
+      <h1 className="sr-only">{movie.title}</h1>
+      <MovieInfoTrigger
+        className="-mx-5 -mt-5 w-[calc(100%+2.5rem)] md:mx-0 md:mt-0 md:w-full"
+        info={info}
+        basics={{
+          title: movie.title,
+          poster: posterUrl(movie.poster_path, 'w342'),
+          tile: tileColor(movie.title),
+          accent: movieAccent(movie),
+          meta: [year(movie.release_date), movie.runtime_minutes && `${movie.runtime_minutes} min`, movie.genre].filter(Boolean).join(' · '),
+          picker: picker ? firstName(picker.display_name) : '',
+          window: `${fmtDate(movie.starts_on, { month: 'short', day: 'numeric' })} – ${fmtDate(movie.ends_on, { month: 'short', day: 'numeric', year: 'numeric' })}`,
+          wikipedia: movie.wikipedia_url,
+        }}
+      >
+      <div className="relative flex min-h-[260px] flex-col justify-end gap-1.5 overflow-hidden px-5 pt-16 pb-6 md:rounded-3xl" style={{ background: tileColor(movie.title) }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {poster && <img src={poster} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover opacity-50" />}
         <div className="absolute inset-0 bg-gradient-to-t from-bg via-bg/30 to-transparent" />
         <div className="relative text-xs font-semibold tracking-wider text-soft">
           {picker ? `${firstName(picker.display_name)}'s pick · ` : ''}{fmtDate(movie.starts_on)}
         </div>
-        <h1 className="relative font-display tracking-tight text-[38px] font-extrabold leading-[1.02]">{movie.title}</h1>
-        <div className="relative text-sm text-soft">
+        <span aria-hidden="true" className="relative block font-display tracking-tight text-[38px] font-extrabold leading-[1.02]">{movie.title}</span>
+        <span className="relative block text-sm text-soft">
           {[year(movie.release_date), movie.runtime_minutes && `${movie.runtime_minutes} min`, movie.genre].filter(Boolean).join(' · ')}
-          {movie.wikipedia_url && (
-            <> · <a href={movie.wikipedia_url} target="_blank" rel="noreferrer" className="underline decoration-faint underline-offset-2">Wikipedia</a></>
-          )}
-        </div>
+        </span>
       </div>
+      </MovieInfoTrigger>
 
       {!started && <p className="rounded-2xl bg-surface p-4 text-[15px] text-soft">Starts {fmtDate(movie.starts_on)}.</p>}
 
