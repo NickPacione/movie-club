@@ -5,10 +5,12 @@ import { db } from '@/lib/supabase'
 import { daysBetween, fmtDate, fmtShort, today, year, addDays, daysAgoIso } from '@/lib/dates'
 import { fmtScore } from '@/lib/scoring'
 import { Poster } from '@/components/poster'
-import { movieStyle, posterUrl, tileColor } from '@/lib/poster'
+import { movieAccent, movieStyle, posterUrl, tileColor } from '@/lib/poster'
 import { WatchButton } from '@/components/watch-button'
 import { RevealOverlay } from '@/components/reveal-overlay'
 import { PushPrompt } from '@/components/push-toggle'
+import { MovieInfoTrigger } from '@/components/movie-info'
+import { movieInfo } from '@/lib/tmdb'
 import { revealDataFor } from '@/lib/reveal-data'
 import { firstName } from '@/lib/names'
 
@@ -114,7 +116,9 @@ export default async function Home() {
   )
 }
 
-function NowShowing({ movie, club, memberId, now, pickerName }: { movie: Movie; club: Awaited<ReturnType<typeof loadClub>>; memberId: string | null; now: string; pickerName: string }) {
+async function NowShowing({ movie, club, memberId, now, pickerName }: { movie: Movie; club: Awaited<ReturnType<typeof loadClub>>; memberId: string | null; now: string; pickerName: string }) {
+  // Spoiler-light details for the "About" sheet (cached for a day; the card still works if TMDB is down)
+  const info = movie.tmdb_id ? await movieInfo(movie.tmdb_id, movie.wikipedia_url).catch(() => null) : null
   const total = daysBetween(movie.starts_on, movie.ends_on) + 1
   const elapsed = daysBetween(movie.starts_on, now) + 1
   const left = daysBetween(now, movie.ends_on)
@@ -123,6 +127,19 @@ function NowShowing({ movie, club, memberId, now, pickerName }: { movie: Movie; 
     <section className="flex flex-col gap-3" style={movieStyle(movie)}>
       <h2 className="label">Now showing</h2>
       <div className="overflow-hidden rounded-3xl bg-surface">
+        <MovieInfoTrigger
+          info={info}
+          basics={{
+            title: movie.title,
+            poster: posterUrl(movie.poster_path, 'w342'),
+            tile: tileColor(movie.title),
+            accent: movieAccent(movie),
+            meta: [year(movie.release_date), movie.runtime_minutes && `${movie.runtime_minutes} min`, movie.genre].filter(Boolean).join(' · '),
+            picker: pickerName,
+            window: `${fmtShort(movie.starts_on)} – ${fmtShort(movie.ends_on)}`,
+            wikipedia: movie.wikipedia_url,
+          }}
+        >
         <div className="relative flex h-[230px] flex-col justify-end gap-1.5 overflow-hidden p-5 md:h-[300px]">
           {movie.poster_path ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -132,8 +149,9 @@ function NowShowing({ movie, club, memberId, now, pickerName }: { movie: Movie; 
           )}
           <div className="absolute inset-0 bg-gradient-to-t from-surface via-surface/40 to-transparent" />
           <div className="relative text-xs font-semibold tracking-wider text-soft">{pickerName}&apos;s pick</div>
-          <h1 className="relative font-display tracking-tight text-[34px] font-extrabold leading-[1.02] md:text-[56px]">{movie.title}</h1>
+          <span className="relative block font-display tracking-tight text-[34px] font-extrabold leading-[1.02] md:text-[56px]">{movie.title}</span>
         </div>
+        </MovieInfoTrigger>
         <div className="flex flex-col gap-3.5 px-[18px] pt-4 pb-[18px]">
           <div className="text-sm text-muted">{[year(movie.release_date), movie.runtime_minutes && `${movie.runtime_minutes} min`, movie.genre].filter(Boolean).join(' · ')}</div>
           <div className="flex flex-col gap-2">
