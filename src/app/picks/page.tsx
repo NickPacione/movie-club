@@ -1,10 +1,10 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import type { Metadata } from 'next'
-import { loadClub, openPickYears, resultsFor } from '@/lib/data'
+import { loadClub, openPickYears, picksOpenOn, resultsFor } from '@/lib/data'
 import { requireMember } from '@/lib/session'
 import { db } from '@/lib/supabase'
-import { fmtShort, founderSlots, today, year as yearOf } from '@/lib/dates'
+import { fmtDate, fmtShort, founderSlots, today, year as yearOf } from '@/lib/dates'
 import { average, fmtScore } from '@/lib/scoring'
 import { normTitle } from '@/lib/tmdb'
 import { firstName } from '@/lib/names'
@@ -24,7 +24,8 @@ export default async function Picks({ searchParams }: PageProps<'/picks'>) {
   const [sp, club, open] = await Promise.all([searchParams, loadClub(), openPickYears()])
   const past = [...new Set(club.movies.map((m) => m.slate_year))].filter((y) => !open.includes(y)).sort()
   const years = [...past, ...open]
-  const year = years.includes(Number(sp.year)) ? Number(sp.year) : open[0]
+  const year = years.includes(Number(sp.year)) ? Number(sp.year) : (open[0] ?? years[years.length - 1])
+  const nextYear = years[years.length - 1] + 1
   const now = today()
 
   return (
@@ -37,6 +38,9 @@ export default async function Picks({ searchParams }: PageProps<'/picks'>) {
           </Link>
         ))}
       </nav>
+      {open.length === 0 && (
+        <p className="rounded-2xl bg-surface px-4 py-3 text-[13px] leading-relaxed text-soft">Picks for {nextYear} open on {fmtDate(picksOpenOn(nextYear))}.</p>
+      )}
       {open.includes(year) ? <OpenYear /> : <PastYear />}
     </div>
   )

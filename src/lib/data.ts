@@ -149,8 +149,12 @@ export async function latestSlateYear(): Promise<number> {
   return years.length ? Math.max(...years) : new Date().getFullYear()
 }
 
-/** Years founders can add picks to: the next schedule still to come, and the one after it for planning ahead. */
-export async function openPickYears(): Promise<number[]> {
-  const next = (await latestSlateYear()) + 1
-  return [next, next + 1]
+/** Picks for a year open on December 1 of the year before. */
+export const picksOpenOn = (year: number) => `${year - 1}-12-01`
+
+/** Years founders can pick for right now: not scheduled yet, and past their December 1 opening. Usually one or none. */
+export async function openPickYears(on = today()): Promise<number[]> {
+  const open: number[] = []
+  for (let y = (await latestSlateYear()) + 1; picksOpenOn(y) <= on; y++) open.push(y)
+  return open
 }

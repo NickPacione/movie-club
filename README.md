@@ -15,7 +15,7 @@ A movie every two weeks. Founders and friends watch it, score it in nine categor
 | **Reveal** | Every score for a movie stays hidden until all three founders lock in **or** its window closes (checked nightly just after midnight Toronto time). Founders get an email, and everyone sees a curtain-up reveal the next time they open the app. |
 | **Late scores** | After a reveal, anyone who hasn't scored can still add a score once. It's marked "late" and counts toward the averages. |
 | **Founders only (for now)** | Only the three founders can sign in. Friend accounts, invite codes and the Public score are built but switched off. Set `FRIENDS_ENABLED = true` in `src/lib/config.ts` to bring them back. |
-| **Yearly picks** | The My Picks tab: search by title or filter by genre, length, decade, director and main actor, then tap + to add to that year. Two years are open at once (the next one and the one after). Past years are read-only. Picks are private until all three founders lock in; then the schedule is created and the slate reveal plays. The admin can edit anything afterwards. |
+| **Yearly picks** | The My Picks tab: search by title or filter by genre, length, decade, director and main actor, then tap + to add to that year. Each year's picks open on December 1 of the year before. Past years are read-only. Picks are private until all three founders lock in; then the schedule is created and the slate reveal plays. The admin can edit anything afterwards. |
 | **Accounts** | Founders sign in with an email and password the admin creates in Supabase. Logged-out visitors see only the Home page: the current movie and past ratings. |
 
 ---
