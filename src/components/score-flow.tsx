@@ -25,10 +25,12 @@ type Props = {
 const DEFAULT = Object.fromEntries(CATEGORIES.map((c) => [c.key, 5])) as CategoryValues
 
 export function ScoreFlow(p: Props) {
-  const [screen, setScreen] = useState<Screen>(p.editing ? 'review' : 'intro')
+  const [screen, setScreen] = useState<Screen>(p.editing ? 'locked' : 'intro')
   const [step, setStep] = useState(0)
   const [vals, setVals] = useState<CategoryValues>(p.initial ?? DEFAULT)
   const [writeup, setWriteup] = useState(p.initialWriteup)
+  // What's locked in on the server, so an edit can be cancelled
+  const [saved, setSaved] = useState(p.editing && p.initial ? { vals: p.initial, writeup: p.initialWriteup } : null)
   const [count, setCount] = useState(0)
   const [counted, setCounted] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -63,12 +65,22 @@ export function ScoreFlow(p: Props) {
     start(async () => {
       try {
         await saveScore(p.movieId, vals, writeup)
+        setSaved({ vals, writeup })
         setScreen('locked')
       } catch (e) {
         setError(e instanceof Error ? e.message : 'Something went wrong. Try again.')
       }
     })
   }
+
+  function cancelEdit() {
+    if (!saved) return
+    setVals(saved.vals)
+    setWriteup(saved.writeup)
+    setError(null)
+    setScreen('locked')
+  }
+  const changed = !saved || writeup.trim() !== saved.writeup.trim() || CATEGORIES.some((c) => vals[c.key] !== saved.vals[c.key])
 
   const cat = CATEGORIES[step]
   const ranked = CATEGORIES.map((c) => ({ label: c.label, v: vals[c.key] })).sort((a, b) => b.v - a.v)
@@ -166,7 +178,7 @@ export function ScoreFlow(p: Props) {
         <div className="flex flex-col gap-4">
           <div className="sticky top-0 z-10 -mx-5 flex items-center gap-3 border-b border-line bg-bg px-5 py-3">
             <div className="flex-1">
-              <div className="label">{p.editing ? 'Edit until the reveal' : 'Review'}</div>
+              <div className="label">{saved ? 'Edit your score' : 'Review'}</div>
               <div className="text-[15px] font-semibold">{p.title}</div>
             </div>
             <div className="font-display tracking-tight text-[38px] font-extrabold leading-none text-accent" aria-live="polite">{total.toFixed(1)}</div>
@@ -187,7 +199,14 @@ export function ScoreFlow(p: Props) {
             <div className="text-right text-xs text-muted">{writeup.length} / {WRITEUP_MAX}</div>
           </div>
           {errorBox}
-          <button onClick={lock} disabled={pending} className={primary}>{pending ? 'Locking in…' : `Lock in · ${total.toFixed(1)}`}</button>
+          {saved ? (
+            <div className="flex flex-col gap-2.5">
+              <button onClick={lock} disabled={pending || !changed} className={primary}>{pending ? 'Saving…' : changed ? `Save changes · ${total.toFixed(1)}` : 'No changes yet'}</button>
+              <button onClick={cancelEdit} disabled={pending} className="min-h-[52px] w-full rounded-2xl border border-[#3A3835] font-semibold">Cancel</button>
+            </div>
+          ) : (
+            <button onClick={lock} disabled={pending} className={primary}>{pending ? 'Locking in…' : `Lock in · ${total.toFixed(1)}`}</button>
+          )}
         </div>
       )}
 
@@ -196,15 +215,18 @@ export function ScoreFlow(p: Props) {
           <div className="flex h-[72px] w-[72px] items-center justify-center rounded-full bg-[#1F3326] text-good">
             <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" /></svg>
           </div>
-          <div className="font-display tracking-tight text-[34px] font-extrabold leading-none">Locked in · {total.toFixed(1)}</div>
+          <div className="flex flex-col gap-2">
+            <div className="text-[15px] font-semibold text-soft">{p.title}</div>
+            <div className="font-display tracking-tight text-[34px] font-extrabold leading-none">Locked in · {total.toFixed(1)}</div>
+          </div>
           <p className="text-[15px] leading-relaxed text-soft">
             {p.late
               ? 'Added as a late score. It counts toward the club average now.'
               : p.waitingOn.length
-                ? `Waiting on ${p.waitingOn.join(' and ')}. When they're in, everyone gets an email and the reveal plays on your next visit.`
+                ? `Waiting on ${p.waitingOn.join(' and ')}. The reveal is ready once ${p.waitingOn.length === 1 ? 'that score is' : 'both scores are'} in, or when the window closes.`
                 : "That's everyone. Head home for the reveal."}
           </p>
-          {!p.late && p.waitingOn.length > 0 && <button onClick={() => setScreen('review')} className="min-h-12 rounded-2xl border border-[#3A3835] px-6 font-semibold">Edit until the reveal</button>}
+          {!p.late && p.waitingOn.length > 0 && <button onClick={() => setScreen('review')} className="min-h-12 rounded-2xl border border-[#3A3835] px-6 font-semibold">Edit my score</button>}
           <Link href="/" className={p.waitingOn.length || p.late ? 'flex min-h-11 items-center text-sm font-semibold text-accent' : 'flex min-h-12 items-center rounded-2xl bg-ink px-6 font-bold text-bg'}>{p.waitingOn.length || p.late ? 'Back to home' : 'See the reveal'}</Link>
         </div>
       )}
