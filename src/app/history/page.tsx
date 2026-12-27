@@ -7,6 +7,7 @@ import { average, fmtScore } from '@/lib/scoring'
 import { fmtDate, today, year } from '@/lib/dates'
 import { Poster } from '@/components/poster'
 import { firstName } from '@/lib/names'
+import { FastLink } from '@/components/fast-link'
 
 export const dynamic = 'force-dynamic'
 export const metadata: Metadata = { title: 'History' }
@@ -58,7 +59,7 @@ export default async function History({ searchParams }: PageProps<'/history'>) {
       <ol className="flex flex-col">
         {rows.map(({ m, r, score }, i) => (
           <li key={m.id}>
-            <Link href={`/movies/${m.id}`} className="flex min-h-11 items-center gap-3 border-b border-line py-2.5">
+            <FastLink href={`/movies/${m.id}`} className="flex min-h-11 items-center gap-3 border-b border-line py-2.5">
               <div className={`w-6 text-sm font-bold ${i < 3 ? 'text-accent' : 'text-muted'}`}>{i + 1}</div>
               <Poster title={m.title} path={m.poster_path} size="w185" className="h-14 w-10 flex-none rounded-md" textClass="text-[0px]" />
               <div className="min-w-0 flex-1">
@@ -70,7 +71,7 @@ export default async function History({ searchParams }: PageProps<'/history'>) {
                 </div>
               </div>
               <div className={`font-display tracking-tight text-[24px] font-extrabold ${i < 3 ? 'text-accent' : ''}`}>{fmtScore(score)}</div>
-            </Link>
+            </FastLink>
           </li>
         ))}
       </ol>
@@ -81,7 +82,7 @@ export default async function History({ searchParams }: PageProps<'/history'>) {
           {awaiting.map((m) => {
             const n = resultsFor(club, m).founderSubmitted
             return (
-              <Link key={m.id} href={`/movies/${m.id}`} className="flex items-center gap-3 rounded-xl bg-surface px-3.5 py-2.5">
+              <FastLink key={m.id} href={`/movies/${m.id}`} className="flex items-center gap-3 rounded-xl bg-surface px-3.5 py-2.5">
                 <div className="min-w-0 flex-1">
                   <div className="text-sm font-semibold">{m.title}</div>
                   <div className="text-xs text-muted">Window closes {fmtDate(m.ends_on, { month: 'short', day: 'numeric' })}</div>
@@ -89,7 +90,7 @@ export default async function History({ searchParams }: PageProps<'/history'>) {
                 <div className="flex gap-1" aria-label={`${n} of ${club.founders.length} founders scored`}>
                   {club.founders.map((f, i) => <div key={f.id} className={`h-2 w-2 rounded-full ${i < n ? 'bg-accent' : 'bg-[#3A3835]'}`} />)}
                 </div>
-              </Link>
+              </FastLink>
             )
           })}
         </section>
@@ -99,10 +100,10 @@ export default async function History({ searchParams }: PageProps<'/history'>) {
         <section id="unscored" className="flex scroll-mt-20 flex-col gap-2.5">
           <h2 className="label">Missing your score ({mine.length})</h2>
           {mine.map((m) => (
-            <Link key={m.id} href={`/movies/${m.id}/score`} className="flex min-h-11 items-center justify-between rounded-xl bg-surface px-3.5 py-2.5 text-sm">
+            <FastLink key={m.id} href={`/movies/${m.id}/score`} className="flex min-h-11 items-center justify-between rounded-xl bg-surface px-3.5 py-2.5 text-sm">
               <span className="font-semibold">{m.title}</span>
               <span className="text-accent">Add late score →</span>
-            </Link>
+            </FastLink>
           ))}
         </section>
       )}

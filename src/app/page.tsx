@@ -10,9 +10,9 @@ import { WatchButton } from '@/components/watch-button'
 import { RevealOverlay } from '@/components/reveal-overlay'
 import { PushPrompt } from '@/components/push-toggle'
 import { MovieInfoTrigger } from '@/components/movie-info'
-import { movieInfo } from '@/lib/tmdb'
 import { revealDataFor } from '@/lib/reveal-data'
 import { firstName } from '@/lib/names'
+import { FastLink } from '@/components/fast-link'
 
 export const dynamic = 'force-dynamic'
 
@@ -85,7 +85,7 @@ export default async function Home() {
               <ol className="flex flex-col gap-2">
                 {upcoming.map((m) => (
                   <li key={m.id}>
-                    <Link href={`/movies/${m.id}`} className="flex items-center gap-3.5 rounded-2xl bg-surface p-3">
+                    <FastLink href={`/movies/${m.id}`} className="flex items-center gap-3.5 rounded-2xl bg-surface p-3">
                       <Poster title={m.title} path={m.poster_path} size="w185" className="h-[72px] w-12 flex-none rounded-lg" textClass="text-[0px]" />
                       <div className="min-w-0 flex-1">
                         <div className="truncate text-[15px] font-semibold">{m.title}</div>
@@ -95,7 +95,7 @@ export default async function Home() {
                         </div>
                       </div>
                       <div className="flex-none text-right text-xs text-faint">in {daysBetween(now, m.starts_on)}d</div>
-                    </Link>
+                    </FastLink>
                   </li>
                 ))}
               </ol>
@@ -103,13 +103,13 @@ export default async function Home() {
           )}
 
           {lastRevealed && (
-            <Link href={`/movies/${lastRevealed.id}`} style={movieStyle(lastRevealed)} className="flex min-h-11 items-center justify-between rounded-2xl bg-surface px-4 py-3.5">
+            <FastLink href={`/movies/${lastRevealed.id}`} style={movieStyle(lastRevealed)} className="flex min-h-11 items-center justify-between rounded-2xl bg-surface px-4 py-3.5">
               <div>
                 <div className="label">Last reveal</div>
                 <div className="font-semibold">{lastRevealed.title}</div>
               </div>
               <div className="font-display tracking-tight text-[32px] font-extrabold text-accent">{fmtScore(resultsFor(club, lastRevealed).founderAvg)}</div>
-            </Link>
+            </FastLink>
           )}
 
         </div>
@@ -118,9 +118,7 @@ export default async function Home() {
   )
 }
 
-async function NowShowing({ movie, club, memberId, now, pickerName }: { movie: Movie; club: Awaited<ReturnType<typeof loadClub>>; memberId: string | null; now: string; pickerName: string }) {
-  // Spoiler-light details for the "About" sheet (cached for a day; the card still works if TMDB is down)
-  const info = movie.tmdb_id ? await movieInfo(movie.tmdb_id, movie.wikipedia_url).catch(() => null) : null
+function NowShowing({ movie, club, memberId, now, pickerName }: { movie: Movie; club: Awaited<ReturnType<typeof loadClub>>; memberId: string | null; now: string; pickerName: string }) {
   const total = daysBetween(movie.starts_on, movie.ends_on) + 1
   const elapsed = daysBetween(movie.starts_on, now) + 1
   const left = daysBetween(now, movie.ends_on)
@@ -130,7 +128,7 @@ async function NowShowing({ movie, club, memberId, now, pickerName }: { movie: M
       <h2 className="label">Now showing</h2>
       <div className="overflow-hidden rounded-3xl bg-surface">
         <MovieInfoTrigger
-          info={info}
+          tmdbId={movie.tmdb_id}
           basics={{
             title: movie.title,
             poster: posterUrl(movie.poster_path, 'w342'),
@@ -167,16 +165,16 @@ async function NowShowing({ movie, club, memberId, now, pickerName }: { movie: M
           </div>
           {memberId ? (
             mine?.submitted_at ? (
-              <Link href={`/movies/${movie.id}/score`} className="flex min-h-12 items-center justify-between rounded-2xl bg-surface-2 px-4">
+              <FastLink href={`/movies/${movie.id}/score`} className="flex min-h-12 items-center justify-between rounded-2xl bg-surface-2 px-4">
                 <span className="text-[15px] font-semibold">Your score · locked in</span>
                 <span className="font-display tracking-tight text-[26px] font-extrabold text-accent">{fmtScore(mine.weighted)}</span>
-              </Link>
+              </FastLink>
             ) : (
               <div className="flex gap-2.5">
                 <WatchButton movieId={movie.id} watched={!!mine?.watched_at} />
-                <Link href={`/movies/${movie.id}/score`} className="flex min-h-12 flex-1 items-center justify-center rounded-2xl bg-ink text-[15px] font-bold text-bg">
+                <FastLink href={`/movies/${movie.id}/score`} className="flex min-h-12 flex-1 items-center justify-center rounded-2xl bg-ink text-[15px] font-bold text-bg">
                   Score it
-                </Link>
+                </FastLink>
               </div>
             )
           ) : null}
@@ -224,10 +222,10 @@ function Backlog({ club, memberId, currentId }: { club: Awaited<ReturnType<typeo
       <p className="text-sm leading-relaxed text-soft">These windows have closed, but you can still add a score. It&apos;s marked as late.</p>
       <div className="flex flex-col">
         {list.slice(0, 3).map((m) => (
-          <Link key={m.id} href={`/movies/${m.id}/score`} className="flex min-h-11 items-center justify-between text-sm">
+          <FastLink key={m.id} href={`/movies/${m.id}/score`} className="flex min-h-11 items-center justify-between text-sm">
             <span>{m.title}</span>
             <span className="text-muted">{fmtShort(m.starts_on)}, {year(m.starts_on)}</span>
-          </Link>
+          </FastLink>
         ))}
       </div>
       {list.length > 3 && (

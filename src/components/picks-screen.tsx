@@ -1,11 +1,11 @@
 'use client'
 
-import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useState, useTransition } from 'react'
+import { useOptimistic, useState, useTransition } from 'react'
 import { movePick, removePick, submitPicks, unsubmitPicks, type PickResult } from '@/app/actions'
 import { posterUrl, tileColor } from '@/lib/poster'
 import { MovieFinder } from './movie-finder'
+import { FastLink } from '@/components/fast-link'
 
 export type SlotView = {
   slot: number
@@ -29,8 +29,10 @@ type Props = {
 }
 
 /** One open year: a "My list" side with the 8 dates, and a "Find movies" side with search and filters. */
-export function PicksScreen({ year, slots, submitted, canLock, blockedBy, others, mine }: Props) {
+export function PicksScreen({ year, slots: saved, submitted, canLock, blockedBy, others, mine }: Props) {
   const router = useRouter()
+  // A removed movie disappears as you tap; it comes back with a message if that fails to save
+  const [slots, hideSlot] = useOptimistic(saved, (now, slot: number) => now.map((s) => (s.slot === slot ? { ...s, title: '' } : s)))
   const filled = slots.filter((s) => s.title).length
   const [tab, setTab] = useState<'find' | 'list'>(submitted || filled === 8 ? 'list' : 'find')
   const [error, setError] = useState<string | null>(null)
@@ -38,9 +40,10 @@ export function PicksScreen({ year, slots, submitted, canLock, blockedBy, others
   const [pending, start] = useTransition()
   const lastOneIn = canLock && others.every((o) => o.done)
 
-  function run(fn: () => Promise<PickResult>, then?: (r: Extract<PickResult, { ok: true }>) => void) {
+  function run(fn: () => Promise<PickResult>, then?: (r: Extract<PickResult, { ok: true }>) => void, instantly?: () => void) {
     setError(null)
     start(async () => {
+      instantly?.()
       const r = await fn().catch((): PickResult => ({ ok: false, error: 'No connection. Try again.' }))
       if (r.ok) then?.(r)
       else setError(r.error)
@@ -96,7 +99,7 @@ export function PicksScreen({ year, slots, submitted, canLock, blockedBy, others
                         >
                           {slots.map((o) => <option key={o.slot} value={o.slot}>{o.date}</option>)}
                         </select>
-                        <button type="button" disabled={pending} aria-label={`Remove ${s.title}`} onClick={() => run(() => removePick(year, s.slot))} className="flex h-11 w-9 flex-none items-center justify-center text-faint">
+                        <button type="button" disabled={pending} aria-label={`Remove ${s.title}`} onClick={() => run(() => removePick(year, s.slot), undefined, () => hideSlot(s.slot))} className="flex h-11 w-9 flex-none items-center justify-center text-faint">
                           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
                         </button>
                       </>
@@ -185,7 +188,7 @@ export function PastPicks({ picks, average, best }: { picks: PastPick[]; average
       <ol className="flex flex-col gap-2">
         {picks.map((p) => (
           <li key={p.id}>
-            <Link href={`/movies/${p.id}`} className="flex min-h-[72px] items-center gap-3 rounded-2xl bg-surface py-2 pr-4 pl-3">
+            <FastLink href={`/movies/${p.id}`} className="flex min-h-[72px] items-center gap-3 rounded-2xl bg-surface py-2 pr-4 pl-3">
               {p.poster_path ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={posterUrl(p.poster_path, 'w185')!} alt="" loading="lazy" className="h-14 w-[38px] flex-none rounded-md object-cover" />
@@ -197,7 +200,7 @@ export function PastPicks({ picks, average, best }: { picks: PastPick[]; average
                 <div className="truncate text-xs text-muted">{p.date} · {p.meta}</div>
               </div>
               {p.score ? <div className="font-display text-[22px] font-extrabold tracking-tight">{p.score}</div> : <div className="text-xs text-muted">{p.status}</div>}
-            </Link>
+            </FastLink>
           </li>
         ))}
       </ol>

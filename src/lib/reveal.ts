@@ -1,5 +1,6 @@
 import 'server-only'
 import { revalidateTag } from 'next/cache'
+import { after } from 'next/server'
 import { db } from './supabase'
 import { CLUB_TAG } from './data'
 
@@ -21,12 +22,10 @@ async function reveal(movieId: string, reason: 'all_founders' | 'window_closed')
   const movie = data?.[0]
   if (!movie) return false
   refreshClub()
-  await pushToClub({ title: 'The verdict is in', body: `The score for ${movie.title} is ready. Tap to see the reveal.`, url: '/', tag: `reveal-${movie.id}` })
-  try {
-    await emailScoreReady(movie.title, movie.id, reason)
-  } catch (e) {
-    console.error('[reveal] email failed', e)
-  }
+  after(async () => {
+    await pushToClub({ title: 'The verdict is in', body: `The score for ${movie.title} is ready. Tap to see the reveal.`, url: '/', tag: `reveal-${movie.id}` })
+    await emailScoreReady(movie.title, movie.id, reason).catch((e) => console.error('[reveal] email failed', e))
+  })
   return true
 }
 
@@ -98,17 +97,20 @@ export async function createSlateIfReady(year: number) {
         slate_year: year,
       }))
   })
-  const withColours = await Promise.all(
-    rows.map(async (r) => ({ ...r, accent_color: r.poster_path ? await posterAccent(r.poster_path).catch(() => null) : null })),
-  )
-  const { error } = await db().from('movies').upsert(withColours, { onConflict: 'starts_on' })
+  const { error } = await db().from('movies').upsert(rows, { onConflict: 'starts_on' })
   if (error) throw error
   await db().from('slates').upsert({ slate_year: year, revealed_at: new Date().toISOString() })
   refreshClub()
-  try {
-    await emailSlateReady(year)
-  } catch (e) {
-    console.error('[slate] email failed', e)
-  }
+  // Poster colours (24 downloads) are filled in just after; movies use a fallback colour until then
+  after(async () => {
+    await Promise.all(
+      rows.map(async (r) => {
+        const accent = r.poster_path ? await posterAccent(r.poster_path).catch(() => null) : null
+        if (accent) await db().from('movies').update({ accent_color: accent }).eq('starts_on', r.starts_on)
+      }),
+    )
+    refreshClub()
+    await emailSlateReady(year).catch((e) => console.error('[slate] email failed', e))
+  })
   return true
 }

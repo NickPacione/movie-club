@@ -1,6 +1,6 @@
 'use client'
 
-import Link from 'next/link'
+import Link, { useLinkStatus } from 'next/link'
 import { usePathname } from 'next/navigation'
 
 const ITEMS = [
@@ -11,8 +11,10 @@ const ITEMS = [
   { href: '/history', label: 'History', icon: <path d="M5 20V11M12 20V4M19 20v-6" /> },
 ]
 
-export function NavLinks({ variant, founder }: { variant: 'tabs' | 'top'; founder: boolean }) {
+export function NavLinks({ variant, founder, scoreHref }: { variant: 'tabs' | 'top'; founder: boolean; scoreHref: string }) {
   const items = ITEMS.filter((i) => founder || !i.founderOnly)
+  // Straight to the current movie: /score only forwards there, which costs an extra trip
+  const to = (href: string) => (href === '/score' ? scoreHref : href)
   const path = usePathname()
   const active = (href: string) => (href === '/' ? path === '/' : path.startsWith(href) || (href === '/score' && path.endsWith('/score')))
   if (variant === 'top') {
@@ -21,12 +23,13 @@ export function NavLinks({ variant, founder }: { variant: 'tabs' | 'top'; founde
         {items.map((i) => (
           <li key={i.href}>
             <Link
-              href={i.href}
+              href={to(i.href)}
               prefetch={true}
               aria-current={active(i.href) ? 'page' : undefined}
-              className={`flex min-h-10 items-center rounded-full px-4 text-sm font-semibold ${active(i.href) ? 'bg-surface-2 text-ink' : 'text-muted hover:text-ink'}`}
+              className={`relative flex min-h-10 items-center rounded-full px-4 text-sm font-semibold ${active(i.href) ? 'bg-surface-2 text-ink' : 'text-muted hover:text-ink'}`}
             >
               {i.label}
+              <Pending />
             </Link>
           </li>
         ))}
@@ -38,18 +41,25 @@ export function NavLinks({ variant, founder }: { variant: 'tabs' | 'top'; founde
       {items.map((i) => (
         <li key={i.href} className="min-w-0 flex-1">
           <Link
-            href={i.href}
+            href={to(i.href)}
             prefetch={true}
             aria-current={active(i.href) ? 'page' : undefined}
-            className={`flex min-h-11 w-full flex-col items-center gap-1 text-[11px] ${active(i.href) ? 'font-semibold text-accent' : 'font-medium text-faint'}`}
+            className={`relative flex min-h-11 w-full flex-col items-center gap-1 text-[11px] ${active(i.href) ? 'font-semibold text-accent' : 'font-medium text-faint'}`}
           >
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
               {i.icon}
             </svg>
             {i.label}
+            <Pending />
           </Link>
         </li>
       ))}
     </ul>
   )
+}
+
+/** A tab lights up as soon as it's tapped, even if its page needs a moment. */
+function Pending() {
+  const { pending } = useLinkStatus()
+  return pending ? <span aria-hidden="true" className="absolute -inset-y-1 inset-x-2 animate-pulse rounded-2xl bg-ink/15" /> : null
 }

@@ -1,12 +1,11 @@
 'use client'
 
-import { useEffect, useRef, useState, useTransition } from 'react'
-import { addPick, addPickByTitle, lookupInfo } from '@/app/actions'
+import { useEffect, useOptimistic, useRef, useState, useTransition } from 'react'
+import { addPick, addPickByTitle } from '@/app/actions'
 import { DECADES, GENRES, LENGTHS, SORTS, type FoundMovie, type LengthKey, type SortKey } from '@/lib/movie-filters'
 import type { Person } from '@/lib/movie-search'
-import type { MovieInfo } from '@/lib/tmdb'
 import { posterUrl, tileColor } from '@/lib/poster'
-import { MovieInfoSheet } from './movie-info'
+import { MovieInfoSheet, useMovieInfo } from './movie-info'
 
 const fmt = (iso: string) => new Date(iso + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
 const field = 'min-h-11 w-full rounded-xl border border-[#3A3835] bg-[#171614] px-3 text-[15px] font-normal text-ink placeholder:text-[#8A857C]'
@@ -16,7 +15,7 @@ type Form = { genre: string; length: LengthKey | ''; decade: string; director: P
 const BLANK: Form = { genre: '', length: '', decade: '', director: null, actor: null, sort: 'known' }
 
 /** Search by title, filter, or both. The + on each movie adds it to the year you're working on. */
-export function MovieFinder({ year, mine, full, locked }: { year: number; mine: Record<number, number>; full: boolean; locked: boolean }) {
+export function MovieFinder({ year, mine: saved, full, locked }: { year: number; mine: Record<number, number>; full: boolean; locked: boolean }) {
   const [q, setQ] = useState('')
   const [f, setF] = useState<Form>(BLANK)
   const [showFilters, setShowFilters] = useState(false)
@@ -25,10 +24,11 @@ export function MovieFinder({ year, mine, full, locked }: { year: number; mine: 
   const [page, setPage] = useState(1)
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading')
   const [problem, setProblem] = useState('')
-  const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null)
-  const [adding, setAdding] = useState<number | null>(null)
+  const [notice, setNotice] = useState<{ ok: boolean; text: string; id?: number } | null>(null)
   const [about, setAbout] = useState<FoundMovie | null>(null)
-  const [info, setInfo] = useState<{ id: number; info: MovieInfo | null } | null>(null)
+  const { info, loading: infoLoading } = useMovieInfo(about?.id ?? null)
+  // The check appears the moment you tap +; if saving fails it turns back into a + with a message
+  const [mine, markMine] = useOptimistic(saved, (now, id: number) => ({ ...now, [id]: year }))
   const [pending, start] = useTransition()
   const abort = useRef<AbortController | null>(null)
 
@@ -68,18 +68,20 @@ export function MovieFinder({ year, mine, full, locked }: { year: number; mine: 
 
   function add(m: FoundMovie) {
     setNotice(null)
-    setAdding(m.id)
     start(async () => {
+      markMine(m.id)
       const r = await addPick(year, m.id).catch(() => ({ ok: false as const, error: 'No connection. Try again.' }))
-      setNotice(r.ok ? { ok: true, text: `${m.title} is in your ${year} picks.` } : { ok: false, text: r.error })
-      setAdding(null)
+      setNotice(r.ok ? { ok: true, id: m.id, text: `${m.title} is in your ${year} picks.` } : { ok: false, text: r.error })
     })
   }
 
-  function openAbout(m: FoundMovie) {
-    setAbout(m)
-    if (info?.id !== m.id) void lookupInfo(m.id).then((i) => setInfo({ id: m.id, info: i })).catch(() => setInfo({ id: m.id, info: null }))
-  }
+  // "It's in your picks" is a passing note: it goes after a few seconds, or as soon as you remove the movie
+  useEffect(() => {
+    if (!notice?.ok) return
+    const t = setTimeout(() => setNotice(null), 3500)
+    return () => clearTimeout(t)
+  }, [notice])
+  const showNotice = notice && !(notice.id && !mine[notice.id])
 
   const active = [f.genre, f.length, f.decade, f.director, f.actor].filter(Boolean).length
   const cannotAdd = locked ? `Your ${year} picks are locked in. Unlock them from My list to add more.` : full ? `Your ${year} list is full. Remove a movie from My list to swap one in.` : null
@@ -109,7 +111,7 @@ export function MovieFinder({ year, mine, full, locked }: { year: number; mine: 
       )}
 
       {cannotAdd && <p className="rounded-xl bg-surface px-4 py-3 text-[13px] leading-snug text-soft">{cannotAdd}</p>}
-      {notice && <p role={notice.ok ? 'status' : 'alert'} className={`sticky top-[calc(64px+env(safe-area-inset-top))] z-10 rounded-xl px-4 py-3 text-sm font-medium ${notice.ok ? 'bg-[#1F3326] text-good' : 'bg-[#2A1212] text-[#FFB4A8]'}`}>{notice.text}</p>}
+      {showNotice && <p role={notice.ok ? 'status' : 'alert'} className={`sticky top-[calc(64px+env(safe-area-inset-top))] z-10 rounded-xl px-4 py-3 text-sm font-medium ${notice.ok ? 'bg-[#1F3326] text-good' : 'bg-[#2A1212] text-[#FFB4A8]'}`}>{notice.text}</p>}
       {state === 'error' && (
         <div role="alert" className="flex items-center justify-between gap-3 rounded-xl bg-[#2A1212] px-4 py-2 text-sm text-[#FFB4A8]">
           {problem}
@@ -122,7 +124,7 @@ export function MovieFinder({ year, mine, full, locked }: { year: number; mine: 
           const inYear = mine[m.id]
           return (
             <li key={m.id} className="flex items-center gap-1 border-b border-line">
-              <button type="button" onClick={() => openAbout(m)} aria-label={`About ${m.title}`} className="flex min-w-0 flex-1 items-center gap-3 py-2 text-left">
+              <button type="button" onClick={() => setAbout(m)} aria-label={`About ${m.title}`} className="flex min-w-0 flex-1 items-center gap-3 py-2 text-left">
                 {m.poster_path ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={posterUrl(m.poster_path, 'w185')!} alt="" loading="lazy" className="h-[72px] w-12 flex-none rounded-md object-cover" />
@@ -148,11 +150,9 @@ export function MovieFinder({ year, mine, full, locked }: { year: number; mine: 
                   </span>
                 </span>
               ) : (
-                <button type="button" onClick={() => add(m)} disabled={!!cannotAdd || pending} aria-label={`Add ${m.title} to ${year}`} className="flex h-12 w-12 flex-none items-center justify-center disabled:opacity-35">
+                <button type="button" onClick={() => add(m)} disabled={!!cannotAdd} aria-label={`Add ${m.title} to ${year}`} className="flex h-12 w-12 flex-none items-center justify-center disabled:opacity-35">
                   <span className="flex h-9 w-9 items-center justify-center rounded-full bg-ink text-bg">
-                    {adding === m.id ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-bg border-t-transparent" /> : (
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
-                    )}
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
                   </span>
                 </button>
               )}
@@ -185,12 +185,12 @@ export function MovieFinder({ year, mine, full, locked }: { year: number; mine: 
 
       {about && (
         <MovieInfoSheet
-          loading={info?.id !== about.id}
-          info={info?.id === about.id ? info.info : null}
+          loading={infoLoading}
+          info={info}
           onClose={() => setAbout(null)}
           basics={{
             title: about.title, poster: posterUrl(about.poster_path, 'w342'), tile: tileColor(about.title), accent: '#EDE8DF',
-            meta: [about.year, info?.id === about.id && info.info?.runtime ? `${info.info.runtime} min` : '', about.genre].filter(Boolean).join(' · '),
+            meta: [about.year, info?.runtime ? `${info.runtime} min` : '', about.genre].filter(Boolean).join(' · '),
             picker: '', window: '', wikipedia: null,
           }}
         />

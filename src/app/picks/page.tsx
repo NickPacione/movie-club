@@ -32,7 +32,7 @@ export default async function Picks({ searchParams }: PageProps<'/picks'>) {
       <h1 className="font-display text-[34px] leading-none font-extrabold tracking-tight">My picks</h1>
       <nav aria-label="Year" className="no-scrollbar -mx-5 flex gap-1.5 overflow-x-auto px-5">
         {years.map((y) => (
-          <Link key={y} href={`/picks?year=${y}`} aria-current={y === year ? 'page' : undefined} className={`flex min-h-11 flex-none items-center rounded-full px-4 text-sm font-semibold ${y === year ? 'bg-surface-2 text-ink' : 'text-muted'}`}>
+          <Link key={y} prefetch={true} href={`/picks?year=${y}`} aria-current={y === year ? 'page' : undefined} className={`flex min-h-11 flex-none items-center rounded-full px-4 text-sm font-semibold ${y === year ? 'bg-surface-2 text-ink' : 'text-muted'}`}>
             {y}
           </Link>
         ))}

@@ -3,12 +3,13 @@
 import { revalidatePath, updateTag } from 'next/cache'
 import { CLUB_TAG, openPickYears } from '@/lib/data'
 import { redirect } from 'next/navigation'
+import { after } from 'next/server'
 import { db, authClient } from '@/lib/supabase'
 import { getMember } from '@/lib/session'
 import { CATEGORIES, clampScore, WRITEUP_MAX, type CategoryValues } from '@/lib/scoring'
 import { createSlateIfReady, revealIfAllFoundersIn } from '@/lib/reveal'
 import { today } from '@/lib/dates'
-import { movieDetails, movieInfo, posterAccent, searchMovies } from '@/lib/tmdb'
+import { movieBasics, movieDetails, movieWikipedia, posterAccent, searchMovies } from '@/lib/tmdb'
 import { FRIENDS_ENABLED } from '@/lib/config'
 import { siteUrl } from '@/lib/email'
 import { pushKeys, pushToClub } from '@/lib/push'
@@ -138,7 +139,7 @@ export async function markWatched(movieId: string) {
   updateTag(CLUB_TAG)
   revalidatePath('/')
   if (inserted?.length && inWindow(movie)) {
-    await pushToClub({ title: `${firstName(m.display_name)} watched it`, body: `${firstName(m.display_name)} has watched ${movie.title}.`, url: `/movies/${movieId}`, tag: `watched-${movieId}-${m.id}` }, m.id)
+    after(() => pushToClub({ title: `${firstName(m.display_name)} watched it`, body: `${firstName(m.display_name)} has watched ${movie.title}.`, url: `/movies/${movieId}`, tag: `watched-${movieId}-${m.id}` }, m.id))
   }
 }
 
@@ -152,8 +153,10 @@ export async function unmarkWatched(movieId: string) {
 
 export async function saveScore(movieId: string, values: CategoryValues, writeup: string) {
   const m = await mustMember()
-  const movie = await movieOrThrow(movieId)
-  const { data: existing } = await db().from('scores').select('submitted_at').eq('movie_id', movieId).eq('member_id', m.id).maybeSingle()
+  const [movie, { data: existing }] = await Promise.all([
+    movieOrThrow(movieId),
+    db().from('scores').select('submitted_at').eq('movie_id', movieId).eq('member_id', m.id).maybeSingle(),
+  ])
   const revealed = !!movie.revealed_at
   // Before the reveal you can change your score as often as you like.
   // After it, you can still add a late score once, but not change it.
@@ -175,7 +178,7 @@ export async function saveScore(movieId: string, values: CategoryValues, writeup
   const firstSubmission = !existing?.submitted_at
   const revealedNow = m.role === 'founder' && !revealed ? await revealIfAllFoundersIn(movieId) : false
   // A new score inside the window: tell the others (never the score itself). The reveal sends its own notification.
-  if (firstSubmission && !revealedNow && inWindow(movie)) {
+  if (firstSubmission && !revealedNow && inWindow(movie)) after(async () => {
     const [{ data: founders }, { data: rows }] = await Promise.all([
       db().from('members').select('id').eq('role', 'founder'),
       db().from('scores').select('member_id').eq('movie_id', movieId).not('submitted_at', 'is', null),
@@ -186,7 +189,7 @@ export async function saveScore(movieId: string, values: CategoryValues, writeup
       { title: `${firstName(m.display_name)} locked in a score`, body: `${movie.title}: ${inCount} of ${ids.size} founders are in.`, url: `/movies/${movieId}`, tag: `scored-${movieId}` },
       m.id,
     )
-  }
+  })
   updateTag(CLUB_TAG)
   revalidatePath('/', 'layout')
 }
@@ -300,11 +303,15 @@ function firstOpenSlot(mine: { slot: number; title: string }[], year: number) {
 /** The + button: puts a movie on the first open date of that year. */
 export async function addPick(year: number, tmdbId: number): Promise<PickResult> {
   return pickAction(async () => {
-    const { m, all, mine } = await openPicks(year)
+    const [{ m, all, mine }, movie] = await Promise.all([openPicks(year), movieBasics(tmdbId)])
     const already = all.find((r) => r.tmdb_id === tmdbId)
     if (already) throw new Error(`${already.title} is already in your ${already.slate_year} picks.`)
     const slot = firstOpenSlot(mine, year)
-    await writePicks(m.id, year, [{ slot, pick: await movieDetails(tmdbId) }])
+    await writePicks(m.id, year, [{ slot, pick: movie }])
+    after(async () => {
+      const wikipedia_url = await movieWikipedia(tmdbId).catch(() => null)
+      if (wikipedia_url) await db().from('picks').update({ wikipedia_url }).eq('member_id', m.id).eq('tmdb_id', tmdbId).is('wikipedia_url', null)
+    })
   })
 }
 
@@ -363,12 +370,6 @@ export async function unsubmitPicks(year: number): Promise<PickResult> {
     if (!(await openPickYears()).includes(year)) throw new Error(`The ${year} schedule is already out, so picks can't be changed.`)
     await db().from('slate_submissions').delete().eq('slate_year', year).eq('member_id', m.id)
   })
-}
-
-/** Details for the "About" card on a search result. */
-export async function lookupInfo(tmdbId: number) {
-  await mustMember()
-  return movieInfo(tmdbId, null).catch(() => null)
 }
 
 // ── Admin ──────────────────────────────────────────────────────────────────

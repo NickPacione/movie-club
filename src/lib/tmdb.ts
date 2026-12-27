@@ -32,21 +32,21 @@ type Details = {
   external_ids?: { wikidata_id: string | null }
 }
 
-/** Full details, plus the English Wikipedia link found through Wikidata. */
-export async function movieDetails(id: number) {
-  const d = await tmdb<Details>(`/movie/${id}`, { append_to_response: 'external_ids' })
-  let wikipedia_url: string | null = null
-  const q = d.external_ids?.wikidata_id
-  if (q) {
-    try {
-      const r = await fetch(`https://www.wikidata.org/wiki/Special:EntityData/${q}.json`, { next: { revalidate: 60 * 60 * 24 * 7 } })
-      const j = await r.json()
-      const t = j?.entities?.[q]?.sitelinks?.enwiki?.title
-      if (t) wikipedia_url = `https://en.wikipedia.org/wiki/${encodeURIComponent(t.replace(/ /g, '_'))}`
-    } catch {
-      // leave it blank; the picker can paste one
-    }
+/** The English Wikipedia page for a Wikidata id. Slow (Wikidata is a separate service), so never make a tap wait for it. */
+async function wikipediaFrom(wikidataId: string | null | undefined): Promise<string | null> {
+  if (!wikidataId) return null
+  try {
+    const r = await fetch(`https://www.wikidata.org/wiki/Special:EntityData/${wikidataId}.json`, { next: { revalidate: 60 * 60 * 24 * 7 } })
+    const t = (await r.json())?.entities?.[wikidataId]?.sitelinks?.enwiki?.title
+    return t ? `https://en.wikipedia.org/wiki/${encodeURIComponent(t.replace(/ /g, '_'))}` : null
+  } catch {
+    return null
   }
+}
+
+/** What we store about a movie, minus its Wikipedia link (see movieWikipedia). */
+export async function movieBasics(id: number) {
+  const d = await tmdb<Details>(`/movie/${id}`, { append_to_response: 'external_ids' })
   return {
     tmdb_id: d.id,
     title: d.title,
@@ -54,8 +54,18 @@ export async function movieDetails(id: number) {
     runtime_minutes: d.runtime || null,
     genre: d.genres.slice(0, 2).map((g) => g.name).join('/') || null,
     poster_path: d.poster_path,
-    wikipedia_url,
+    wikipedia_url: null as string | null,
   }
+}
+
+export async function movieWikipedia(id: number) {
+  const d = await tmdb<Details>(`/movie/${id}`, { append_to_response: 'external_ids' })
+  return wikipediaFrom(d.external_ids?.wikidata_id)
+}
+
+export async function movieDetails(id: number) {
+  const [basics, wikipedia_url] = await Promise.all([movieBasics(id), movieWikipedia(id)])
+  return { ...basics, wikipedia_url }
 }
 
 export const normTitle = (t: string) => t.toLowerCase().replace(/^the\s+/, '').replace(/[^a-z0-9]/g, '')
@@ -133,15 +143,7 @@ export async function movieInfo(tmdbId: number, knownWikipedia: string | null): 
     d.release_dates?.results.find((r) => r.iso_3166_1 === 'US')?.release_dates.find((x) => x.certification)?.certification ??
     null
 
-  let wikipedia_url = knownWikipedia
-  const q = d.external_ids?.wikidata_id
-  if (!wikipedia_url && q) {
-    try {
-      const r = await fetch(`https://www.wikidata.org/wiki/Special:EntityData/${q}.json`, { next: { revalidate: 60 * 60 * 24 * 7 } })
-      const t = (await r.json())?.entities?.[q]?.sitelinks?.enwiki?.title
-      if (t) wikipedia_url = `https://en.wikipedia.org/wiki/${encodeURIComponent(t.replace(/ /g, '_'))}`
-    } catch {}
-  }
+  const wikipedia_url = knownWikipedia ?? (await wikipediaFrom(d.external_ids?.wikidata_id))
 
   return {
     overview: d.overview || null,

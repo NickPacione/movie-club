@@ -1,13 +1,13 @@
 import 'server-only'
-import nodemailer from 'nodemailer'
 import { db } from './supabase'
 
 export const siteUrl = () => (process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000').replace(/\/$/, '')
 
-function transport() {
+async function transport() {
   const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS } = process.env
   if (!SMTP_HOST || !SMTP_USER || !SMTP_PASS) return null
   const port = Number(SMTP_PORT || 465)
+  const nodemailer = (await import('nodemailer')).default
   return nodemailer.createTransport({ host: SMTP_HOST, port, secure: port === 465, auth: { user: SMTP_USER, pass: SMTP_PASS } })
 }
 
@@ -27,7 +27,7 @@ async function founderEmails(): Promise<string[]> {
 }
 
 async function sendToFounders(subject: string, html: string) {
-  const t = transport()
+  const t = await transport()
   const to = await founderEmails()
   if (!t || !to.length) {
     console.warn('[email] SMTP not configured or no founder emails; skipped:', subject)

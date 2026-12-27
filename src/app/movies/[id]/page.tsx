@@ -11,7 +11,6 @@ import { rankings, revealDataFor } from '@/lib/reveal-data'
 import { ReplayReveal } from '@/components/replay-reveal'
 import { firstName } from '@/lib/names'
 import { MovieInfoTrigger } from '@/components/movie-info'
-import { movieInfo } from '@/lib/tmdb'
 
 export const dynamic = 'force-dynamic'
 
@@ -41,15 +40,13 @@ export default async function MoviePage({ params }: PageProps<'/movies/[id]'>) {
         .sort((a, b) => (a.m.role === b.m.role ? 0 : a.m.role === 'founder' ? -1 : 1))
     : []
   const poster = posterUrl(movie.poster_path, 'w780')
-  // Spoiler-light details for the "About" sheet (cached for a day; the page still works if TMDB is down)
-  const info = movie.tmdb_id ? await movieInfo(movie.tmdb_id, movie.wikipedia_url).catch(() => null) : null
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-5" style={movieStyle(movie)}>
       <h1 className="sr-only">{movie.title}</h1>
       <MovieInfoTrigger
         className="-mx-5 -mt-5 w-[calc(100%+2.5rem)] md:mx-0 md:mt-0 md:w-full"
-        info={info}
+        tmdbId={movie.tmdb_id}
         basics={{
           title: movie.title,
           poster: posterUrl(movie.poster_path, 'w342'),

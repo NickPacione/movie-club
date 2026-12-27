@@ -1,10 +1,10 @@
 'use client'
 
-import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { markSlateSeen } from '@/app/actions'
 import type { TimelineItem } from '@/lib/timeline'
 import { SlateReveal } from './slate-reveal'
+import { FastLink } from '@/components/fast-link'
 
 /**
  * The year's schedule, grouped by month, with a clear status on every movie, opening scrolled to
@@ -44,7 +44,7 @@ export function SlateList({ year, items, intro }: { year: number; items: Timelin
               const now = t.state === 'now'
               return (
                 <li key={t.id} ref={now ? nowRef : undefined} className="relative min-h-[64px] scroll-mt-24" style={{ '--movie': t.accent } as React.CSSProperties}>
-                  <Link
+                  <FastLink
                     href={`/movies/${t.id}`}
                     className={`relative flex min-h-[64px] items-center gap-3.5 rounded-2xl px-3.5 py-2.5 ${now ? 'bg-surface ring-2 ring-accent' : t.state === 'past' ? 'bg-[#191816]' : 'bg-surface'}`}
                   >
@@ -69,7 +69,7 @@ export function SlateList({ year, items, intro }: { year: number; items: Timelin
                       )}
                     </div>
                     {t.score && <div className="font-display text-[20px] font-extrabold tracking-tight text-soft">{t.score}</div>}
-                  </Link>
+                  </FastLink>
                 </li>
               )
             })}

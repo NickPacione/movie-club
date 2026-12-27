@@ -3,6 +3,7 @@ import localFont from 'next/font/local'
 import Link from 'next/link'
 import './globals.css'
 import { getMember } from '@/lib/session'
+import { currentMovie, loadClub } from '@/lib/data'
 import { NavLinks } from '@/components/nav'
 
 // Fonts are bundled from npm (@fontsource) so builds never depend on Google Fonts being reachable.
@@ -36,9 +37,12 @@ export const viewport: Viewport = {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const member = await getMember()
+  const playing = member ? currentMovie(await loadClub()) : null
+  const scoreHref = playing ? `/movies/${playing.id}/score` : '/score'
   return (
     <html lang="en" className={`${display.variable} ${inter.variable}`}>
       <body className="antialiased">
+        <link rel="preconnect" href="https://image.tmdb.org" />
         <header className="sticky top-0 z-30 border-b border-line/60 bg-bg/85 backdrop-blur-md pt-[env(safe-area-inset-top)]">
           <div className="mx-auto flex h-14 max-w-5xl items-center gap-6 px-5">
             <Link href="/" className="font-display text-[19px] font-extrabold tracking-tight text-ink">
@@ -46,7 +50,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             </Link>
             {member && (
               <nav aria-label="Main" className="hidden flex-1 md:block">
-                <NavLinks variant="top" founder={member.role === 'founder'} />
+                <NavLinks variant="top" founder={member.role === 'founder'} scoreHref={scoreHref} />
               </nav>
             )}
             <div className="ml-auto md:ml-0">
@@ -73,7 +77,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             aria-label="Main"
             className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-bg/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
           >
-            <NavLinks variant="tabs" founder={member.role === 'founder'} />
+            <NavLinks variant="tabs" founder={member.role === 'founder'} scoreHref={scoreHref} />
           </nav>
         )}
       </body>

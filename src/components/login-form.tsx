@@ -12,7 +12,12 @@ const input = 'min-h-12 rounded-xl border border-[#3A3835] bg-surface px-3.5 tex
 export function LoginForm({ next }: { next: string }) {
   const [state, action, pending] = useActionState<LoginState, FormData>(signInWithPassword, { step: 'email' })
   return (
-    <form action={action} className="flex flex-col gap-4">
+    <form
+      action={action}
+      // A different founder may be signing in on this phone: re-register notifications under their name
+      onSubmit={() => { try { localStorage.removeItem('push-saved') } catch {} }}
+      className="flex flex-col gap-4"
+    >
       <input type="hidden" name="next" value={next} />
       <label className="flex flex-col gap-1.5 text-sm font-semibold text-muted">
         Email

@@ -14,11 +14,32 @@ type Basics = {
   wikipedia: string | null
 }
 
+const cache = new Map<number, Promise<Info | null>>()
+
+/** Loads a movie's About details in the background, once per visit. */
+export function useMovieInfo(tmdbId: number | null) {
+  const [got, setGot] = useState<{ id: number; info: Info | null } | null>(null)
+  useEffect(() => {
+    if (!tmdbId) return
+    let live = true
+    if (!cache.has(tmdbId)) {
+      const p = fetch(`/api/movies/info?id=${tmdbId}`).then((r) => (r.ok ? (r.json() as Promise<Info>) : null)).catch(() => null)
+      cache.set(tmdbId, p)
+      void p.then((v) => { if (!v) cache.delete(tmdbId) }) // let a failed load be retried
+    }
+    void cache.get(tmdbId)!.then((info) => { if (live) setGot({ id: tmdbId, info }) })
+    return () => { live = false }
+  }, [tmdbId])
+  const ready = got?.id === tmdbId
+  return { info: ready ? got.info : null, loading: !!tmdbId && !ready }
+}
+
 /**
  * Wraps a movie's poster: tapping it opens a floating, spoiler-light "About this movie" card. Closes with ✕ or a tap outside.
  */
-export function MovieInfoTrigger({ basics, info, children, className = 'w-full' }: { basics: Basics; info: Info | null; children: React.ReactNode; className?: string }) {
+export function MovieInfoTrigger({ basics, tmdbId, children, className = 'w-full' }: { basics: Basics; tmdbId: number | null; children: React.ReactNode; className?: string }) {
   const [open, setOpen] = useState(false)
+  const { info, loading } = useMovieInfo(tmdbId)
   return (
     <>
       <button
@@ -34,7 +55,7 @@ export function MovieInfoTrigger({ basics, info, children, className = 'w-full' 
           About
         </span>
       </button>
-      {open && <MovieInfoSheet basics={basics} info={info} onClose={() => setOpen(false)} />}
+      {open && <MovieInfoSheet basics={basics} info={info} loading={loading} onClose={() => setOpen(false)} />}
     </>
   )
 }
@@ -51,7 +72,7 @@ export function MovieInfoSheet({ basics: b, info, onClose, loading = false }: { 
     return () => { document.body.style.overflow = prev; window.removeEventListener('keydown', onKey) }
   }, [onClose])
 
-  const wiki = info?.wikipedia_url ?? b.wikipedia
+  const wiki = b.wikipedia ?? info?.wikipedia_url
 
   return (
     <div

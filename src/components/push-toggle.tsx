@@ -39,7 +39,13 @@ export function usePush() {
         // Already allowed on this phone: (re)connect silently, no tap needed
         try {
           sub ??= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: toKey(await getPushPublicKey()) })
-          await savePushSubscription(sub.toJSON() as { endpoint: string; keys: { p256dh: string; auth: string } }, navigator.userAgent)
+          const stamp = `${new Date().toDateString()} ${sub.endpoint}`
+          let done: string | null = null
+          try { done = localStorage.getItem('push-saved') } catch {}
+          if (done !== stamp) {
+            await savePushSubscription(sub.toJSON() as { endpoint: string; keys: { p256dh: string; auth: string } }, navigator.userAgent)
+            try { localStorage.setItem('push-saved', stamp) } catch {}
+          }
           return setStatus('on')
         } catch {
           return setStatus('off')
@@ -71,6 +77,7 @@ export function usePush() {
     setBusy(true); setError(null)
     try {
       const sub = await (await registration()).pushManager.getSubscription()
+      try { localStorage.removeItem('push-saved') } catch {}
       if (sub) { await removePushSubscription(sub.endpoint); await sub.unsubscribe() }
       setStatus('off')
     } finally {

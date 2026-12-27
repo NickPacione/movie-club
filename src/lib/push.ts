@@ -1,5 +1,4 @@
 import 'server-only'
-import { generateVAPIDKeys, sendNotification } from 'web-push'
 import { db } from './supabase'
 import { siteUrl } from './email'
 
@@ -18,6 +17,7 @@ export async function pushKeys(): Promise<Keys> {
   const priv = data?.find((r) => r.key === 'vapid_private')?.value
   if (pub && priv) return (cached = { publicKey: pub, privateKey: priv })
   // First run: create a pair. If two requests race, the first insert wins and both re-read it.
+  const { generateVAPIDKeys } = await import('web-push')
   const k = generateVAPIDKeys()
   await db().from('app_settings').upsert(
     [{ key: 'vapid_public', value: k.publicKey }, { key: 'vapid_private', value: k.privateKey }],
@@ -40,6 +40,7 @@ export async function pushToClub(msg: PushMessage, exceptMemberId?: string | nul
     if (exceptMemberId) q = q.neq('member_id', exceptMemberId)
     const { data: subs } = await q
     if (!subs?.length) return
+    const { sendNotification } = await import('web-push')
     const keys = await pushKeys()
     const payload = JSON.stringify({ ...msg, url: msg.url ?? '/' })
     const vapidDetails = { subject: siteUrl().startsWith('https') ? siteUrl() : 'mailto:club@example.com', ...keys }
