@@ -20,7 +20,6 @@ export function MovieFinder({ year, mine, full, locked }: { year: number; mine: 
   const [q, setQ] = useState('')
   const [f, setF] = useState<Form>(BLANK)
   const [showFilters, setShowFilters] = useState(false)
-  const [hideWatched, setHideWatched] = useState(true)
   const [movies, setMovies] = useState<FoundMovie[]>([])
   const [more, setMore] = useState(false)
   const [page, setPage] = useState(1)
@@ -83,8 +82,6 @@ export function MovieFinder({ year, mine, full, locked }: { year: number; mine: 
   }
 
   const active = [f.genre, f.length, f.decade, f.director, f.actor].filter(Boolean).length
-  const shown = hideWatched ? movies.filter((m) => !m.clubState) : movies
-  const hidden = movies.length - shown.length
   const cannotAdd = locked ? `Your ${year} picks are locked in. Unlock them from My list to add more.` : full ? `Your ${year} list is full. Remove a movie from My list to swap one in.` : null
 
   return (
@@ -107,10 +104,6 @@ export function MovieFinder({ year, mine, full, locked }: { year: number; mine: 
           <PersonField role="actor" label="Main actor" value={f.actor} onChange={(actor) => setF((o) => ({ ...o, actor }))} />
           <Select label="Decade" value={f.decade} onChange={(v) => setF({ ...f, decade: v })} options={DECADES.map((d) => [String(d), `${d}s`])} any="Any decade" />
           <Select label="Sort by" value={f.sort} onChange={(v) => setF({ ...f, sort: v as SortKey })} options={Object.entries(SORTS)} />
-          <label className="col-span-2 flex min-h-11 items-center gap-3 text-sm">
-            <input type="checkbox" checked={hideWatched} onChange={(e) => setHideWatched(e.target.checked)} className="h-5 w-5 accent-[#EDE8DF]" />
-            Hide movies the club has already done
-          </label>
           {active > 0 && <button type="button" onClick={() => setF({ ...BLANK, sort: f.sort })} className="col-span-2 min-h-11 text-sm font-semibold text-soft">Clear filters</button>}
         </div>
       )}
@@ -125,7 +118,7 @@ export function MovieFinder({ year, mine, full, locked }: { year: number; mine: 
       )}
 
       <ul className={`flex flex-col transition-opacity ${state === 'loading' && page === 1 ? 'opacity-50' : ''}`} aria-busy={state === 'loading'}>
-        {shown.map((m) => {
+        {movies.map((m) => {
           const inYear = mine[m.id]
           return (
             <li key={m.id} className="flex items-center gap-1 border-b border-line">
@@ -147,6 +140,13 @@ export function MovieFinder({ year, mine, full, locked }: { year: number; mine: 
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" /></svg>
                   {inYear}
                 </span>
+              ) : m.clubState ? (
+                // The club has already done this one: a check instead of the +
+                <span role="img" aria-label={m.clubState === 'watched' ? 'Already watched' : 'Already scheduled'} className="flex h-12 w-12 flex-none items-center justify-center">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-2 text-soft">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" /></svg>
+                  </span>
+                </span>
               ) : (
                 <button type="button" onClick={() => add(m)} disabled={!!cannotAdd || pending} aria-label={`Add ${m.title} to ${year}`} className="flex h-12 w-12 flex-none items-center justify-center disabled:opacity-35">
                   <span className="flex h-9 w-9 items-center justify-center rounded-full bg-ink text-bg">
@@ -162,12 +162,7 @@ export function MovieFinder({ year, mine, full, locked }: { year: number; mine: 
       </ul>
 
       {state === 'loading' && movies.length === 0 && <p className="py-6 text-center text-sm text-muted">Searching…</p>}
-      {state === 'ready' && shown.length === 0 && (
-        <div className="flex flex-col items-center gap-2 py-6 text-center text-sm text-muted">
-          <p>{hidden ? `Only movies the club has already done match (${hidden}).` : 'No movies match.'}</p>
-          {hidden > 0 && <button type="button" onClick={() => setHideWatched(false)} className="min-h-11 font-semibold text-ink">Show them</button>}
-        </div>
-      )}
+      {state === 'ready' && movies.length === 0 && <p className="py-6 text-center text-sm text-muted">No movies match.</p>}
       {more && state !== 'error' && (
         <button type="button" disabled={state === 'loading'} onClick={() => void load(query, page + 1)} className="min-h-12 rounded-2xl bg-surface text-sm font-semibold">
           {state === 'loading' ? 'Loading…' : 'Show more'}
