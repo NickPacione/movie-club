@@ -91,3 +91,7 @@ input[type="range"].big::-webkit-slider-thumb { width: 38px; height: 38px; borde
 /* Floating modal entrance */
 @keyframes pop-modal { from { opacity: 0; transform: translateY(12px) scale(0.97); } to { opacity: 1; transform: none; } }
 .pop-modal { animation: pop-modal 0.25s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+
+/* Wrapped slideshow */
+@keyframes wrapped-bar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.wrapped-hold * { animation-play-state: paused !important; }

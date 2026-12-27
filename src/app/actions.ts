@@ -12,7 +12,7 @@ import { today } from '@/lib/dates'
 import { movieBasics, movieDetails, movieWikipedia, posterAccent, searchMovies } from '@/lib/tmdb'
 import { FRIENDS_ENABLED } from '@/lib/config'
 import { siteUrl } from '@/lib/email'
-import { pushKeys, pushToClub } from '@/lib/push'
+import { firstTime, pushKeys, pushToClub } from '@/lib/push'
 import { firstName } from '@/lib/names'
 
 async function mustMember() {
@@ -373,6 +373,29 @@ export async function unsubmitPicks(year: number): Promise<PickResult> {
 }
 
 // ── Admin ──────────────────────────────────────────────────────────────────
+
+/** Makes a year's Wrapped available, and tells everyone (only the first time it's released). */
+export async function releaseWrapped(year: number) {
+  await mustAdmin()
+  if (!Number.isInteger(year)) throw new Error('Bad year')
+  const { error } = await db().from('app_settings').upsert({ key: `wrapped:${year}`, value: new Date().toISOString() }, { onConflict: 'key' })
+  if (error) throw new Error(error.message)
+  updateTag(CLUB_TAG)
+  revalidatePath('/', 'layout')
+  after(async () => {
+    if (await firstTime(`wrapped:${year}`)) {
+      await pushToClub({ title: `${year} Wrapped is here`, body: 'The minutes, the arguments, and whose picks were best. Tap to watch.', url: `/wrapped/${year}`, tag: `wrapped-${year}` })
+    }
+  })
+}
+
+export async function hideWrapped(year: number) {
+  await mustAdmin()
+  const { error } = await db().from('app_settings').delete().eq('key', `wrapped:${Number(year)}`)
+  if (error) throw new Error(error.message)
+  updateTag(CLUB_TAG)
+  revalidatePath('/', 'layout')
+}
 
 /** Admin sets a new password for a founder who forgot theirs. */
 export async function resetMemberPassword(_: { ok?: string; error?: string }, form: FormData): Promise<{ ok?: string; error?: string }> {

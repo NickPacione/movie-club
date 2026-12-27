@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { currentMovie, loadClub, myScore, resultsFor, backlogFor, type Movie } from '@/lib/data'
 import { getMember } from '@/lib/session'
 import { db } from '@/lib/supabase'
-import { daysBetween, fmtDate, fmtShort, today, year, addDays, daysAgoIso } from '@/lib/dates'
+import { daysBetween, fmtDate, fmtShort, today, year, addDays, daysAgoIso, withinDays } from '@/lib/dates'
 import { fmtScore } from '@/lib/scoring'
 import { Poster } from '@/components/poster'
 import { movieAccent, movieStyle, posterUrl, tileColor } from '@/lib/poster'
@@ -10,7 +10,7 @@ import { WatchButton } from '@/components/watch-button'
 import { RevealOverlay } from '@/components/reveal-overlay'
 import { PushPrompt } from '@/components/push-toggle'
 import { MovieInfoTrigger } from '@/components/movie-info'
-import { revealDataFor } from '@/lib/reveal-data'
+import { rankings, revealDataFor } from '@/lib/reveal-data'
 import { firstName } from '@/lib/names'
 import { FastLink } from '@/components/fast-link'
 
@@ -41,6 +41,10 @@ export default async function Home() {
     slateBanner = slates.find((s) => !seenYears.has(s.slate_year))?.slate_year ?? null
   }
 
+  // Wrapped: a banner for 30 days after the admin releases it (it stays on History after that)
+  const wrappedYear = Object.keys(club.wrapped).filter((y) => withinDays(club.wrapped[y], 30)).sort().pop() ?? null
+  const wrappedPosters = wrappedYear ? rankings(club).filter((r) => r.movie.slate_year === Number(wrappedYear)).slice(0, 3).map((r) => r.movie) : []
+
   // Until you've watched the slate reveal, Home keeps that year's movies to itself
   const upcoming = club.movies.filter((m) => m.starts_on > now && m.slate_year !== slateBanner).slice(0, 3)
 
@@ -53,6 +57,21 @@ export default async function Home() {
       {pendingReveal && <RevealOverlay data={pendingReveal} />}
 
       <PushPrompt />
+
+      {wrappedYear && (
+        <Link href={`/wrapped/${wrappedYear}`} className="flex items-center gap-4 overflow-hidden rounded-2xl bg-ink py-4 pr-5 pl-4 text-bg">
+          <span className="flex flex-none -space-x-5" aria-hidden="true">
+            {wrappedPosters.map((m, i) => (
+              <span key={m.id} className="rounded-md ring-2 ring-ink" style={{ rotate: `${(i - 1) * 7}deg` }}><Poster title={m.title} path={m.poster_path} size="w185" className="h-[66px] w-11 rounded-md" textClass="text-[0px]" /></span>
+            ))}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-display text-[24px] leading-none font-extrabold tracking-tight">{wrappedYear} Wrapped</span>
+            <span className="mt-1.5 block text-[13px] leading-snug font-medium">Our year in movies. Tap to watch.</span>
+          </span>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" className="flex-none" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
+        </Link>
+      )}
 
       {slateBanner && (
         <Link href="/schedule" className="flex items-center justify-between rounded-2xl border border-line bg-surface px-5 py-4">

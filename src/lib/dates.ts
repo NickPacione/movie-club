@@ -55,3 +55,6 @@ export function withinDays(ts: string | null | undefined, days: number) {
 export function daysAgoIso(days: number) {
   return new Date(Date.now() - days * 86_400_000).toISOString()
 }
+
+/** The club-time date (YYYY-MM-DD) of a timestamp. */
+export const clubDay = (ts: string) => new Intl.DateTimeFormat('en-CA', { timeZone: CLUB_TZ }).format(new Date(ts))

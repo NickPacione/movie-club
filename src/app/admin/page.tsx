@@ -4,10 +4,12 @@ import type { Metadata } from 'next'
 import { loadClub, latestSlateYear } from '@/lib/data'
 import { requireMember } from '@/lib/session'
 import { authClient, db } from '@/lib/supabase'
-import { fmtShort } from '@/lib/dates'
+import { clubDay, fmtDate, fmtShort, today } from '@/lib/dates'
 import { backfillPosters, createInvite, toggleInvite, updateMovie } from '@/app/actions'
 import { FRIENDS_ENABLED } from '@/lib/config'
 import { searchMovies } from '@/lib/tmdb'
+import { WrappedAdmin } from '@/components/wrapped-admin'
+import { wrappedReadiness } from '@/lib/wrapped'
 import { ResetPasswordForm } from '@/components/reset-password-form'
 
 export const dynamic = 'force-dynamic'
@@ -20,11 +22,14 @@ export default async function Admin({ searchParams }: PageProps<'/admin'>) {
   const me = await requireMember('/admin')
   if (!me.is_admin) redirect('/')
   const sp = await searchParams
-  const [club, latest, { data: invites }] = await Promise.all([
+  const [club, latest, { data: invites }, { data: sent }] = await Promise.all([
     loadClub(),
     latestSlateYear(),
     db().from('invite_codes').select('*').order('created_at', { ascending: false }),
+    db().from('notification_log').select('key').like('key', 'wrapped:%'),
   ])
+  const now = today()
+  const wrappedYears = [...new Set(club.movies.filter((m) => m.starts_on <= now).map((m) => m.slate_year))].sort((a, b) => b - a)
   const years = [...new Set(club.movies.map((m) => m.slate_year))].sort()
   const year = years.includes(Number(sp.year)) ? Number(sp.year) : latest
   const missingPosters = club.movies.filter((m) => !m.poster_path || !m.accent_color).length
@@ -112,6 +117,13 @@ export default async function Admin({ searchParams }: PageProps<'/admin'>) {
           </div>
         ))}
       </section>}
+
+      <section className="flex flex-col gap-3">
+        <h2 className="label">Wrapped</h2>
+        {wrappedYears.map((y) => (
+          <WrappedAdmin key={y} year={y} releasedOn={club.wrapped[y] ? fmtDate(clubDay(club.wrapped[y])) : null} notified={(sent ?? []).some((r) => r.key === `wrapped:${y}`)} {...wrappedReadiness(club, y)} />
+        ))}
+      </section>
 
       <section className="flex flex-col gap-3">
         <h2 className="label">Passwords</h2>

@@ -2,13 +2,13 @@ import 'server-only'
 
 const BASE = 'https://api.themoviedb.org/3'
 
-export async function tmdb<T>(path: string, params: Record<string, string> = {}): Promise<T> {
+export async function tmdb<T>(path: string, params: Record<string, string> = {}, cacheDays = 1): Promise<T> {
   const token = process.env.TMDB_READ_TOKEN?.trim()
   if (!token) throw new Error('TMDB_READ_TOKEN is not set in Vercel')
   const qs = new URLSearchParams({ language: 'en-US', ...params })
   const res = await fetch(`${BASE}${path}?${qs}`, {
     headers: { Authorization: `Bearer ${token}`, accept: 'application/json' },
-    next: { revalidate: 60 * 60 * 24 },
+    next: { revalidate: 60 * 60 * 24 * cacheDays },
   })
   if (res.status === 401) throw new Error('TMDB rejected the token. Check TMDB_READ_TOKEN is the long "API Read Access Token".')
   if (!res.ok) throw new Error(`TMDB returned an error (${res.status})`)

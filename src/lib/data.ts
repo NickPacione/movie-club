@@ -64,11 +64,12 @@ export const CLUB_TAG = 'club'
  */
 const fetchClub = unstable_cache(
   async () => {
-    const [m, mv, sc, sl] = await Promise.all([
+    const [m, mv, sc, sl, wr] = await Promise.all([
       db().from('members').select('id,email,display_name,role,is_admin,color,rotation_order,created_at'),
       db().from('movies').select('*').order('starts_on'),
       db().from('scores').select('*'),
       db().from('slates').select('slate_year,revealed_at'),
+      db().from('app_settings').select('key,value').like('key', 'wrapped:%'),
     ])
     for (const r of [m, mv, sc, sl]) if (r.error) throw r.error
     return {
@@ -76,9 +77,11 @@ const fetchClub = unstable_cache(
       movies: mv.data as Movie[],
       scores: sc.data as Record<string, unknown>[],
       slates: sl.data as { slate_year: number; revealed_at: string | null }[],
+      // Year → when the admin released that year's Wrapped. Missing means it's still hidden.
+      wrapped: Object.fromEntries((wr.data ?? []).map((r) => [String(r.key).slice(8), String(r.value)])) as Record<string, string>,
     }
   },
-  ['club-v1'],
+  ['club-v2'],
   { tags: [CLUB_TAG], revalidate: 600 },
 )
 
@@ -90,7 +93,7 @@ export const loadClub = cache(async () => {
   const slates = raw.slates
   const byId = new Map(members.map((x) => [x.id, x]))
   const founders = members.filter((x) => x.role === 'founder').sort((a, b) => (a.rotation_order ?? 9) - (b.rotation_order ?? 9))
-  return { members, movies, scores, slates, memberById: byId, founders }
+  return { members, movies, scores, slates, wrapped: raw.wrapped, memberById: byId, founders }
 })
 
 export type Club = Awaited<ReturnType<typeof loadClub>>

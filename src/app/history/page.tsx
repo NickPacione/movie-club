@@ -50,6 +50,13 @@ export default async function History({ searchParams }: PageProps<'/history'>) {
         <p className="rounded-2xl bg-surface px-4 py-3 text-[13px] leading-relaxed text-soft">No friends have scored yet, so public scores match the founders&apos; for now.</p>
       )}
 
+      {Object.keys(club.wrapped).sort().reverse().map((y) => (
+        <FastLink key={y} href={`/wrapped/${y}`} className="flex min-h-12 items-center justify-between rounded-2xl bg-ink px-4 text-bg">
+          <span className="font-display text-[17px] font-extrabold tracking-tight">{y} Wrapped</span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
+        </FastLink>
+      ))}
+
       <div className="flex gap-2.5">
         <Stat value={String(rows.length)} label="revealed" />
         <Stat value={fmtScore(clubAvg)} label="club average" />
