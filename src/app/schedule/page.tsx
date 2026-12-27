@@ -47,12 +47,6 @@ export default async function Schedule({ searchParams }: PageProps<'/schedule'>)
         </nav>
       </div>
 
-      {member?.role === 'founder' && (
-        <Link href="/picks" className="flex min-h-12 items-center justify-between rounded-2xl bg-surface px-4">
-          <span className="text-[15px] font-semibold">Your {latest + 1} picks</span>
-          <span className="text-sm font-semibold text-accent">Open →</span>
-        </Link>
-      )}
       {member?.is_admin && (
         <Link href="/admin" className="flex min-h-11 items-center text-sm font-semibold text-muted">Admin: edit schedule, invites, posters →</Link>
       )}

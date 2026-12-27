@@ -148,3 +148,9 @@ export async function latestSlateYear(): Promise<number> {
   const years = slates.filter((s) => s.revealed_at).map((s) => s.slate_year)
   return years.length ? Math.max(...years) : new Date().getFullYear()
 }
+
+/** Years founders can add picks to: the next schedule still to come, and the one after it for planning ahead. */
+export async function openPickYears(): Promise<number[]> {
+  const next = (await latestSlateYear()) + 1
+  return [next, next + 1]
+}

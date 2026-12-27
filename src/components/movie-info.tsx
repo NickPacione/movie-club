@@ -39,7 +39,7 @@ export function MovieInfoTrigger({ basics, info, children, className = 'w-full' 
   )
 }
 
-function MovieInfoSheet({ basics: b, info, onClose }: { basics: Basics; info: Info | null; onClose: () => void }) {
+export function MovieInfoSheet({ basics: b, info, onClose, loading = false }: { basics: Basics; info: Info | null; onClose: () => void; loading?: boolean }) {
   const closeRef = useRef<HTMLButtonElement | null>(null)
 
   useEffect(() => {
@@ -82,7 +82,7 @@ function MovieInfoSheet({ basics: b, info, onClose }: { basics: Basics; info: In
               <div className="text-[13px] text-muted">
                 {[b.meta, info?.certification].filter(Boolean).join(' · ')}
               </div>
-              <div className="text-[13px] font-semibold text-accent">{b.picker}&apos;s pick · {b.window}</div>
+              {b.picker && <div className="text-[13px] font-semibold text-accent">{b.picker}&apos;s pick · {b.window}</div>}
             </div>
           </div>
 
@@ -100,7 +100,7 @@ function MovieInfoSheet({ basics: b, info, onClose }: { basics: Basics; info: In
           <section className="mt-4 flex flex-col gap-1.5">
             <h3 className="label">What it&apos;s about</h3>
             <p className="text-[15px] leading-relaxed text-ink">
-              {info?.overview ?? 'No summary yet. Fetch posters and details from TMDB on the Admin page.'}
+              {info?.overview ?? (loading ? 'Loading…' : 'No summary available.')}
             </p>
           </section>
 

@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { currentMovie, loadClub, myScore, nextMovie, resultsFor, backlogFor, type Movie } from '@/lib/data'
+import { currentMovie, loadClub, myScore, resultsFor, backlogFor, type Movie } from '@/lib/data'
 import { getMember } from '@/lib/session'
 import { db } from '@/lib/supabase'
 import { daysBetween, fmtDate, fmtShort, today, year, addDays, daysAgoIso } from '@/lib/dates'
@@ -20,7 +20,6 @@ export default async function Home() {
   const [club, member] = await Promise.all([loadClub(), getMember()])
   const now = today()
   const current = currentMovie(club, now)
-  const next = nextMovie(club, now)
   const name = (id: string | null) => (id ? firstName(club.memberById.get(id)?.display_name) : '')
 
   // A reveal this person hasn't seen yet (only for movies revealed after they joined)
@@ -41,6 +40,9 @@ export default async function Home() {
     const seenYears = new Set((slateSeen ?? []).map((s) => s.slate_year))
     slateBanner = slates.find((s) => !seenYears.has(s.slate_year))?.slate_year ?? null
   }
+
+  // Until you've watched the slate reveal, Home keeps that year's movies to itself
+  const upcoming = club.movies.filter((m) => m.starts_on > now && m.slate_year !== slateBanner).slice(0, 3)
 
   if (!member) return <PublicHome club={club} current={current} now={now} pickerName={current ? name(current.picked_by) : ''} />
 
@@ -74,14 +76,14 @@ export default async function Home() {
 
           <Backlog club={club} memberId={member.id} currentId={current?.id} />
 
-          {next && (
+          {upcoming.length > 0 && (
             <section className="flex flex-col gap-2.5">
               <div className="flex items-baseline justify-between">
                 <h2 className="label">Coming up</h2>
                 <Link href="/schedule" className="flex min-h-11 items-center text-[13px] font-semibold text-soft">Full schedule →</Link>
               </div>
               <ol className="flex flex-col gap-2">
-                {club.movies.filter((m) => m.starts_on > now).slice(0, 3).map((m) => (
+                {upcoming.map((m) => (
                   <li key={m.id}>
                     <Link href={`/movies/${m.id}`} className="flex items-center gap-3.5 rounded-2xl bg-surface p-3">
                       <Poster title={m.title} path={m.poster_path} size="w185" className="h-[72px] w-12 flex-none rounded-lg" textClass="text-[0px]" />

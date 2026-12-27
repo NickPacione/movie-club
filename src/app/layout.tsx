@@ -46,7 +46,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             </Link>
             {member && (
               <nav aria-label="Main" className="hidden flex-1 md:block">
-                <NavLinks variant="top" />
+                <NavLinks variant="top" founder={member.role === 'founder'} />
               </nav>
             )}
             <div className="ml-auto md:ml-0">
@@ -73,7 +73,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             aria-label="Main"
             className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-bg/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
           >
-            <NavLinks variant="tabs" />
+            <NavLinks variant="tabs" founder={member.role === 'founder'} />
           </nav>
         )}
       </body>

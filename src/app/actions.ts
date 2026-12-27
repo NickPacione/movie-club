@@ -1,14 +1,14 @@
 'use server'
 
 import { revalidatePath, updateTag } from 'next/cache'
-import { CLUB_TAG } from '@/lib/data'
+import { CLUB_TAG, openPickYears } from '@/lib/data'
 import { redirect } from 'next/navigation'
 import { db, authClient } from '@/lib/supabase'
 import { getMember } from '@/lib/session'
 import { CATEGORIES, clampScore, WRITEUP_MAX, type CategoryValues } from '@/lib/scoring'
 import { createSlateIfReady, revealIfAllFoundersIn } from '@/lib/reveal'
 import { today } from '@/lib/dates'
-import { movieDetails, posterAccent, searchMovies } from '@/lib/tmdb'
+import { movieDetails, movieInfo, posterAccent, searchMovies } from '@/lib/tmdb'
 import { FRIENDS_ENABLED } from '@/lib/config'
 import { siteUrl } from '@/lib/email'
 import { pushKeys, pushToClub } from '@/lib/push'
@@ -242,102 +242,133 @@ export async function sendTestPush() {
 
 // ── Picks ──────────────────────────────────────────────────────────────────
 
-export type PickInput = {
-  slot: number
+type PickRow = {
   title: string
-  genre: string
-  runtime_minutes: string
-  release_date: string
-  wikipedia_url: string
+  genre: string | null
+  runtime_minutes: number | null
+  release_date: string | null
+  wikipedia_url: string | null
   tmdb_id: number | null
   poster_path: string | null
 }
+const EMPTY_PICK: PickRow = { title: '', genre: null, runtime_minutes: null, release_date: null, wikipedia_url: null, tmdb_id: null, poster_path: null }
+const PICK_COLS = 'title,genre,runtime_minutes,release_date,wikipedia_url,tmdb_id,poster_path'
 
-async function assertSlateOpen(year: number, memberId: string) {
-  const [{ data: slate }, { data: sub }] = await Promise.all([
-    db().from('slates').select('revealed_at').eq('slate_year', year).maybeSingle(),
-    db().from('slate_submissions').select('member_id').eq('slate_year', year).eq('member_id', memberId).maybeSingle(),
-  ])
-  if (slate?.revealed_at) throw new Error('This slate is already revealed')
-  return { submitted: !!sub }
-}
+/** Errors come back as values: Next.js hides thrown messages in production. */
+export type PickResult = { ok: true; slateRevealed?: boolean } | { ok: false; error: string }
 
-export async function savePicks(year: number, picks: PickInput[]) {
-  const m = await mustFounder()
-  const { submitted } = await assertSlateOpen(year, m.id)
-  if (submitted) throw new Error('Unsubmit to make changes')
-  const rows = picks
-    .filter((p) => p.slot >= 1 && p.slot <= 8)
-    .map((p) => ({
-      member_id: m.id,
-      slate_year: year,
-      slot: p.slot,
-      title: p.title.trim().slice(0, 200),
-      genre: p.genre.trim().slice(0, 80) || null,
-      runtime_minutes: Number.parseInt(p.runtime_minutes, 10) || null,
-      release_date: /^\d{4}-\d{2}-\d{2}$/.test(p.release_date) ? p.release_date : null,
-      wikipedia_url: /^https?:\/\//.test(p.wikipedia_url.trim()) ? p.wikipedia_url.trim() : null,
-      tmdb_id: p.tmdb_id,
-      poster_path: p.poster_path,
-      updated_at: new Date().toISOString(),
-    }))
-  const { error } = await db().from('picks').upsert(rows, { onConflict: 'member_id,slate_year,slot' })
-  if (error) throw new Error(error.message)
-  revalidatePath('/picks')
-}
-
-export async function submitPicks(year: number, picks: PickInput[]) {
-  const m = await mustFounder()
-  await savePicks(year, picks)
-  const { data } = await db().from('picks').select('title').eq('slate_year', year).eq('member_id', m.id)
-  const filled = (data ?? []).filter((p) => p.title.trim()).length
-  if (filled < 8) throw new Error('All 8 picks need a title before you submit')
-  await db().from('slate_submissions').upsert({ slate_year: year, member_id: m.id }, { onConflict: 'slate_year,member_id', ignoreDuplicates: true })
-  const created = await createSlateIfReady(year)
-  updateTag(CLUB_TAG)
-  revalidatePath('/', 'layout')
-  return { slateRevealed: created }
-}
-
-export async function unsubmitPicks(year: number) {
-  const m = await mustFounder()
-  await assertSlateOpen(year, m.id)
-  await db().from('slate_submissions').delete().eq('slate_year', year).eq('member_id', m.id)
-  revalidatePath('/picks')
-}
-
-// ── TMDB lookups for the pick form ───────────────────────────────────────────
-
-export type LookupResult = { ok: true; hits: Awaited<ReturnType<typeof lookupTitleInner>> } | { ok: false; error: string }
-
-export async function lookupTitle(query: string): Promise<LookupResult> {
-  await mustMember()
+async function pickAction(fn: () => Promise<{ slateRevealed?: boolean } | void>): Promise<PickResult> {
   try {
-    return { ok: true, hits: await lookupTitleInner(query) }
+    const r = await fn()
+    revalidatePath('/picks')
+    return { ok: true, ...(r ?? {}) }
   } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : 'Movie search failed' }
+    console.error('[picks]', e)
+    return { ok: false, error: e instanceof Error ? e.message : 'Something went wrong. Try again.' }
   }
 }
 
-async function lookupTitleInner(query: string) {
-  const q = query.trim()
-  if (q.length < 2) return []
-  const [hits, { data: watched }] = await Promise.all([
-    searchMovies(q),
-    db().from('movies').select('title,tmdb_id,release_date,starts_on').lte('starts_on', today()),
+/** Checks this founder can still change this year's picks, and returns them. */
+async function openPicks(year: number) {
+  const m = await mustFounder()
+  const open = await openPickYears()
+  if (!open.includes(year)) throw new Error(`The ${year} picks are closed.`)
+  const [{ data: sub }, { data: rows, error }] = await Promise.all([
+    db().from('slate_submissions').select('member_id').eq('slate_year', year).eq('member_id', m.id).maybeSingle(),
+    db().from('picks').select(`slot,slate_year,${PICK_COLS}`).eq('member_id', m.id).in('slate_year', open),
   ])
-  const norm = (t: string) => t.toLowerCase().replace(/^the\s+/, '').replace(/[^a-z0-9]/g, '')
-  return hits.map((h) => {
-    const seen = (watched ?? []).find(
-      (w) => (w.tmdb_id && w.tmdb_id === h.id) || (!w.tmdb_id && norm(w.title) === norm(h.title) && (!w.release_date || !h.release_date || w.release_date.slice(0, 4) === h.release_date.slice(0, 4))),
-    )
-    return { id: h.id, title: h.title, year: h.release_date?.slice(0, 4) ?? '', poster_path: h.poster_path, watchedOn: seen?.starts_on ?? null }
+  if (error) throw new Error(error.message)
+  if (sub) throw new Error(`Your ${year} picks are locked in. Unlock them to make changes.`)
+  const all = (rows ?? []) as unknown as (PickRow & { slot: number; slate_year: number })[]
+  return { m, all, mine: all.filter((r) => r.slate_year === year), nextYear: open[0] }
+}
+
+async function writePicks(memberId: string, year: number, rows: { slot: number; pick: PickRow }[]) {
+  const { error } = await db().from('picks').upsert(
+    rows.map(({ slot, pick }) => ({ ...pick, member_id: memberId, slate_year: year, slot, updated_at: new Date().toISOString() })),
+    { onConflict: 'member_id,slate_year,slot' },
+  )
+  if (error) throw new Error(error.message)
+}
+
+function firstOpenSlot(mine: { slot: number; title: string }[], year: number) {
+  const slot = [1, 2, 3, 4, 5, 6, 7, 8].find((n) => !mine.some((r) => r.slot === n && r.title.trim()))
+  if (!slot) throw new Error(`Your ${year} list is full. Remove a movie first.`)
+  return slot
+}
+
+/** The + button: puts a movie on the first open date of that year. */
+export async function addPick(year: number, tmdbId: number): Promise<PickResult> {
+  return pickAction(async () => {
+    const { m, all, mine } = await openPicks(year)
+    const already = all.find((r) => r.tmdb_id === tmdbId)
+    if (already) throw new Error(`${already.title} is already in your ${already.slate_year} picks.`)
+    const slot = firstOpenSlot(mine, year)
+    await writePicks(m.id, year, [{ slot, pick: await movieDetails(tmdbId) }])
   })
 }
 
-export async function lookupDetails(tmdbId: number) {
+/** For the rare movie TMDB doesn't have. */
+export async function addPickByTitle(year: number, title: string): Promise<PickResult> {
+  return pickAction(async () => {
+    const t = title.trim().slice(0, 200)
+    if (!t) throw new Error('Type a title first.')
+    const { m, mine } = await openPicks(year)
+    await writePicks(m.id, year, [{ slot: firstOpenSlot(mine, year), pick: { ...EMPTY_PICK, title: t } }])
+  })
+}
+
+export async function removePick(year: number, slot: number): Promise<PickResult> {
+  return pickAction(async () => {
+    const { m } = await openPicks(year)
+    const { error } = await db().from('picks').delete().eq('member_id', m.id).eq('slate_year', year).eq('slot', slot)
+    if (error) throw new Error(error.message)
+  })
+}
+
+/** Moves a pick to another of your dates, swapping with whatever is there. */
+export async function movePick(year: number, from: number, to: number): Promise<PickResult> {
+  return pickAction(async () => {
+    if (![from, to].every((n) => Number.isInteger(n) && n >= 1 && n <= 8) || from === to) return
+    const { m, mine } = await openPicks(year)
+    const at = (slot: number): PickRow => {
+      const r = mine.find((x) => x.slot === slot)
+      if (!r) return EMPTY_PICK
+      const { title, genre, runtime_minutes, release_date, wikipedia_url, tmdb_id, poster_path } = r
+      return { title, genre, runtime_minutes, release_date, wikipedia_url, tmdb_id, poster_path }
+    }
+    await writePicks(m.id, year, [{ slot: to, pick: at(from) }, { slot: from, pick: at(to) }])
+  })
+}
+
+/** Locks in the 8 picks. The last founder in creates the year's schedule. */
+export async function submitPicks(year: number): Promise<PickResult> {
+  return pickAction(async () => {
+    const { m, mine, nextYear } = await openPicks(year)
+    // Years are revealed in order: locking in 2028 before 2027 exists would skip 2027
+    if (year !== nextYear) throw new Error(`You can lock in ${year} once the ${nextYear} schedule is out.`)
+    const filled = mine.filter((p) => p.title.trim()).length
+    if (filled < 8) throw new Error(`${8 - filled} more to go before you can lock in.`)
+    await db().from('slate_submissions').upsert({ slate_year: year, member_id: m.id }, { onConflict: 'slate_year,member_id', ignoreDuplicates: true })
+    const slateRevealed = await createSlateIfReady(year)
+    updateTag(CLUB_TAG)
+    revalidatePath('/', 'layout')
+    return { slateRevealed }
+  })
+}
+
+export async function unsubmitPicks(year: number): Promise<PickResult> {
+  return pickAction(async () => {
+    const m = await mustFounder()
+    if (!(await openPickYears()).includes(year)) throw new Error(`The ${year} schedule is already out, so picks can't be changed.`)
+    await db().from('slate_submissions').delete().eq('slate_year', year).eq('member_id', m.id)
+  })
+}
+
+/** Details for the "About" card on a search result. */
+export async function lookupInfo(tmdbId: number) {
   await mustMember()
-  return movieDetails(tmdbId)
+  return movieInfo(tmdbId, null).catch(() => null)
 }
 
 // ── Admin ──────────────────────────────────────────────────────────────────

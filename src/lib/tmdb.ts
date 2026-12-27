@@ -2,7 +2,7 @@ import 'server-only'
 
 const BASE = 'https://api.themoviedb.org/3'
 
-async function tmdb<T>(path: string, params: Record<string, string> = {}): Promise<T> {
+export async function tmdb<T>(path: string, params: Record<string, string> = {}): Promise<T> {
   const token = process.env.TMDB_READ_TOKEN?.trim()
   if (!token) throw new Error('TMDB_READ_TOKEN is not set in Vercel')
   const qs = new URLSearchParams({ language: 'en-US', ...params })
@@ -109,10 +109,12 @@ export type MovieInfo = {
   director: string | null
   cast: string[]
   certification: string | null
+  runtime: number | null
   wikipedia_url: string | null
 }
 
 type InfoResponse = {
+  runtime?: number | null
   overview: string | null
   tagline: string | null
   credits?: { cast: { name: string; order: number }[]; crew: { name: string; job: string }[] }
@@ -147,6 +149,7 @@ export async function movieInfo(tmdbId: number, knownWikipedia: string | null): 
     director: d.credits?.crew.find((c) => c.job === 'Director')?.name ?? null,
     cast: (d.credits?.cast ?? []).sort((a, b) => a.order - b.order).slice(0, 4).map((c) => c.name),
     certification: cert,
+    runtime: d.runtime || null,
     wikipedia_url,
   }
 }
